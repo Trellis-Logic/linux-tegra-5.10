@@ -406,8 +406,8 @@ static void print_errlog_err(struct seq_file *file, struct tegra234_cbb *cbb)
 
 	if ((fab_id == PSC_FAB_ID) || (fab_id == FSI_FAB_ID))
 		return;
-
-	if ((cbb->type < cbb->fabric->max_errors) && (slave_id < cbb->fabric->max_slaves))
+    
+    if ((cbb->type >= cbb->fabric->max_errors) || (slave_id >= cbb->fabric->max_slaves))
 		return;
 
 	if (!strcmp(cbb->fabric->errors[cbb->type].code, "TIMEOUT_ERR")) {

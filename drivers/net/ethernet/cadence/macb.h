@@ -13,6 +13,30 @@
 #include <linux/net_tstamp.h>
 #include <linux/interrupt.h>
 
+
+#if defined(CONFIG_LAN937X_SWITCH)
+#ifndef CONFIG_KSZ_SWITCH
+#define CONFIG_KSZ_SWITCH
+#endif
+#endif
+
+#ifdef CONFIG_KSZ_SWITCH
+#if defined(CONFIG_HAVE_KSZ9897)
+#include "../micrel/ksz_cfg_9897.h"
+#elif defined(CONFIG_HAVE_KSZ8795)
+#include "../micrel/ksz_cfg_8795.h"
+#elif defined(CONFIG_HAVE_KSZ8895)
+#include "../micrel/ksz_cfg_8895.h"
+#elif defined(CONFIG_HAVE_KSZ8863)
+#include "../micrel/ksz_cfg_8863.h"
+#elif defined(CONFIG_HAVE_KSZ8463)
+#include "../micrel/ksz_cfg_8463.h"
+#elif defined(CONFIG_HAVE_LAN937X)
+#include "../microchip/lan937x_cfg.h"
+#endif
+#endif
+
+
 #if defined(CONFIG_ARCH_DMA_ADDR_T_64BIT) || defined(CONFIG_MACB_USE_HWSTAMP)
 #define MACB_EXT_DESC
 #endif
@@ -897,6 +921,35 @@ struct macb_stats {
 	u32	tx_pause_frames;
 };
 
+#define MACB_STATS_LEN (sizeof(struct macb_stats) / 4)
+
+static const struct {
+   char string[ETH_GSTRING_LEN];
+} ethtool_macb_stats_keys[MACB_STATS_LEN] = {
+   { "rx_pause_packets" },
+   { "tx_packets" },
+   { "tx_single_collisions" },
+   { "tx_mult_collisions" },
+   { "rx_packets" },
+   { "rx_crc_errors" },
+   { "rx_align_errors" },
+   { "tx_deferred" },
+   { "tx_late_collisions" },
+   { "tx_excessive_collisions" },
+   { "tx_underruns" },
+   { "tx_carrier_err" },
+   { "rx_resources_err" },
+   { "rx_overruns" },
+   { "rx_symbol_errors" },
+   { "rx_oversize_packets" },
+   { "rx_jabbers" },
+   { "rx_fragments" },
+   { "sqe_test_err" },
+   { "rx_len_errors" },
+   { "tx_pause_packets" },
+};
+
+
 struct gem_stats {
 	u32	tx_octets_31_0;
 	u32	tx_octets_47_32;
@@ -1244,6 +1297,25 @@ struct macb {
 	u32	rx_intr_mask;
 
 	struct macb_pm_data pm_data;
+
+  #ifdef CONFIG_KSZ_SWITCH
+   struct platform_device  *sw_pdev;
+   struct macb     *hw_priv;
+   struct ksz_port     port;
+   int         phy_addr;
+   u32         multi:1;
+   u32         promisc:1;
+   u8          opened;
+   u8          hw_multi;
+   u8          hw_promisc;
+   void            *parent;
+   struct delayed_work promisc_reset;
+   struct ksz_sw_sysfs sysfs;
+#ifdef CONFIG_1588_PTP
+   struct ksz_ptp_sysfs    ptp_sysfs;
+#endif
+#endif
+
 };
 
 #ifdef CONFIG_MACB_USE_HWSTAMP

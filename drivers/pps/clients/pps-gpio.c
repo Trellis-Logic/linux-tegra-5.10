@@ -111,8 +111,11 @@ static int pps_gpio_setup(struct platform_device *pdev)
 		NULL,	/* request "gpios" */
 		GPIOD_IN);
 	if (IS_ERR(data->gpio_pin)) {
+        /* do not error if GPIO is not up yet */
+        if(PTR_ERR(data->gpio_pin) != -EPROBE_DEFER){
 		dev_err(&pdev->dev,
 			"failed to request PPS GPIO\n");
+        }
 		return PTR_ERR(data->gpio_pin);
 	}
 
@@ -186,14 +189,14 @@ static int pps_gpio_probe(struct platform_device *pdev)
 	} else {
 		ret = pps_gpio_setup(pdev);
 		if (ret)
-			return -EINVAL;
+			return ret;
 	}
 
 	/* IRQ setup */
 	ret = gpiod_to_irq(data->gpio_pin);
 	if (ret < 0) {
 		dev_err(&pdev->dev, "failed to map GPIO to IRQ: %d\n", ret);
-		return -EINVAL;
+		return ret;
 	}
 	data->irq = ret;
 

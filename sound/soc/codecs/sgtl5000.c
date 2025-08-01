@@ -152,6 +152,7 @@ struct sgtl5000_priv {
 	u8 lrclk_strength;
 	u8 sclk_strength;
 	u16 mute_state[LAST_POWER_EVENT + 1];
+    struct gpio_desc *gpiod_amp_enable;
 };
 
 static inline int hp_sel_input(struct snd_soc_component *component)
@@ -1605,6 +1606,17 @@ static int sgtl5000_i2c_probe(struct i2c_client *client,
 		goto disable_regs;
 	}
 
+   sgtl5000->gpiod_amp_enable = devm_gpiod_get_optional(&client->dev,
+                                    "amp", GPIOD_OUT_LOW);
+
+    if (IS_ERR(sgtl5000->gpiod_amp_enable)) {
+        ret = PTR_ERR(sgtl5000->gpiod_amp_enable);
+       /* Amp enable GPIO is optional, only care about probe defer */
+        if (ret == -EPROBE_DEFER)
+           return ret;
+    }
+
+
 	sgtl5000->mclk = devm_clk_get(&client->dev, NULL);
 	if (IS_ERR(sgtl5000->mclk)) {
 		ret = PTR_ERR(sgtl5000->mclk);
@@ -1776,6 +1788,11 @@ static int sgtl5000_i2c_probe(struct i2c_client *client,
 	/* Ensure sgtl5000 will start with sane register values */
 	sgtl5000_fill_defaults(client);
 
+   if (!IS_ERR_OR_NULL(sgtl5000->gpiod_amp_enable)) {
+       gpiod_set_value_cansleep(sgtl5000->gpiod_amp_enable, 1);
+   }
+
+
 	ret = devm_snd_soc_register_component(&client->dev,
 			&sgtl5000_driver, &sgtl5000_dai, 1);
 	if (ret)
@@ -1797,20 +1814,16 @@ static int sgtl5000_i2c_remove(struct i2c_client *client)
 {
 	struct sgtl5000_priv *sgtl5000 = i2c_get_clientdata(client);
 
-	regmap_write(sgtl5000->regmap, SGTL5000_CHIP_CLK_CTRL, SGTL5000_CHIP_CLK_CTRL_DEFAULT);
-	regmap_write(sgtl5000->regmap, SGTL5000_CHIP_DIG_POWER, SGTL5000_DIG_POWER_DEFAULT);
-	regmap_write(sgtl5000->regmap, SGTL5000_CHIP_ANA_POWER, SGTL5000_ANA_POWER_DEFAULT);
+   if (!IS_ERR_OR_NULL(sgtl5000->gpiod_amp_enable)) {
+       gpiod_set_value_cansleep(sgtl5000->gpiod_amp_enable, 0);
+   }
+
 
 	clk_disable_unprepare(sgtl5000->mclk);
 	regulator_bulk_disable(sgtl5000->num_supplies, sgtl5000->supplies);
 	regulator_bulk_free(sgtl5000->num_supplies, sgtl5000->supplies);
 
 	return 0;
-}
-
-static void sgtl5000_i2c_shutdown(struct i2c_client *client)
-{
-	sgtl5000_i2c_remove(client);
 }
 
 static const struct i2c_device_id sgtl5000_id[] = {
@@ -1833,7 +1846,6 @@ static struct i2c_driver sgtl5000_i2c_driver = {
 		   },
 	.probe = sgtl5000_i2c_probe,
 	.remove = sgtl5000_i2c_remove,
-	.shutdown = sgtl5000_i2c_shutdown,
 	.id_table = sgtl5000_id,
 };
 

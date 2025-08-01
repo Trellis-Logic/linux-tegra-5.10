@@ -446,6 +446,8 @@ struct v4l2_subdev_video_ops {
 			struct v4l2_dv_timings *timings);
 	int (*s_rx_buffer)(struct v4l2_subdev *sd, void *buf,
 			   unsigned int *size);
+    int (*g_parm)(struct v4l2_subdev *sd, struct v4l2_streamparm *param);
+    int (*s_parm)(struct v4l2_subdev *sd, struct v4l2_streamparm *param);
 };
 
 /**

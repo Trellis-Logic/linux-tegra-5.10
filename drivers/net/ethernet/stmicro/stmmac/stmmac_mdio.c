@@ -346,6 +346,23 @@ err_disable_clks:
 	return ret;
 }
 
+
+#ifdef CONFIG_KSZ_SMI
+/* These SMI access functions may require non-standard MDIO signal and so the
+ * standard phy_read and phy_write functions cannot be used.
+ */
+int stmmac_smi_read(struct mii_bus *bus, int phy_id, int regnum)
+{
+   return stmmac_mdio_read(bus, phy_id, regnum);
+}
+
+int stmmac_smi_write(struct mii_bus *bus, int phy_id, int regnum, u16 val)
+{
+   return stmmac_mdio_write(bus, phy_id, regnum, val);
+}
+#endif
+
+
 /**
  * stmmac_mdio_reset
  * @bus: points to the mii_bus structure
@@ -459,12 +476,8 @@ int stmmac_mdio_register(struct net_device *ndev)
 	new_bus->parent = priv->device;
 
 	err = of_mdiobus_register(new_bus, mdio_node);
-	if (err == -ENODEV) {
-		err = 0;
-		dev_info(dev, "MDIO bus is disabled\n");
-		goto bus_register_fail;
-	} else if (err) {
-		dev_err_probe(dev, err, "Cannot register the MDIO bus\n");
+	if (err != 0) {
+		dev_err(dev, "Cannot register the MDIO bus\n");
 		goto bus_register_fail;
 	}
 

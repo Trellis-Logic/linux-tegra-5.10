@@ -316,6 +316,8 @@ static int rv3028_get_time(struct device *dev, struct rtc_time *tm)
 		return -EINVAL;
 	}
 
+	//usleep_range(2000,4000); //trying to fix hwclocks timeout issue
+
 	ret = regmap_bulk_read(rv3028->regmap, RV3028_SEC, date, sizeof(date));
 	if (ret)
 		return ret;
@@ -349,6 +351,7 @@ static int rv3028_set_time(struct device *dev, struct rtc_time *tm)
 	 * Writing to the Seconds register has the same effect as setting RESET
 	 * bit to 1
 	 */
+
 	ret = regmap_bulk_write(rv3028->regmap, RV3028_SEC, date,
 				sizeof(date));
 	if (ret)
@@ -789,6 +792,10 @@ static int rv3028_probe(struct i2c_client *client)
 	struct rv3028_data *rv3028;
 	int ret, status;
 	u32 ohms;
+	u32 bsm; //battery backup mode
+	u32 trickle;
+	u32 temp;
+
 	struct nvmem_config nvmem_cfg = {
 		.name = "rv3028_nvram",
 		.word_size = 1,
@@ -808,6 +815,10 @@ static int rv3028_probe(struct i2c_client *client)
 		.reg_write = rv3028_eeprom_write,
 	};
 
+	temp = 0;
+	bsm = 0;
+	trickle = 0;
+
 	rv3028 = devm_kzalloc(&client->dev, sizeof(struct rv3028_data),
 			      GFP_KERNEL);
 	if (!rv3028)
@@ -823,11 +834,21 @@ static int rv3028_probe(struct i2c_client *client)
 	if (ret < 0)
 		return ret;
 
-	if (status & RV3028_STATUS_PORF)
+	if (status & RV3028_STATUS_PORF){
 		dev_warn(&client->dev, "Voltage low, data loss detected.\n");
+		status &= ~RV3028_STATUS_PORF;
+		regmap_write(rv3028->regmap,RV3028_STATUS,status);
+	}
 
-	if (status & RV3028_STATUS_AF)
+	if (status & RV3028_STATUS_AF){
 		dev_warn(&client->dev, "An alarm may have been missed.\n");
+		//status &= ~RV3028_STATUS_AF;
+		//regmap_write(rv3028->regmap,RV3028_STATUS,status);
+	}
+	/*//clear PORF bit
+	ret = regmap_write(rv3028->regmap, RV3028_STATUS, status & 0xfe);
+	if(ret < 0)
+		return ret;*/
 
 	rv3028->rtc = devm_rtc_allocate_device(&client->dev);
 	if (IS_ERR(rv3028->rtc))
@@ -876,6 +897,39 @@ static int rv3028_probe(struct i2c_client *client)
 				return ret;
 		} else {
 			dev_warn(&client->dev, "invalid trickle resistor value\n");
+		}
+	}
+
+	if(!device_property_read_u32(&client->dev,"backup-switchover-mode",&bsm)){
+		
+		ret = rv3028_eeprom_read((void*)rv3028,RV3028_BACKUP,(void*)&temp,1);
+	
+		if(device_property_read_bool(&client->dev,"enable-trickle-charge")){
+			trickle = 1;	
+			dev_info(&client->dev,"Enabling trickle charge.");
+		}
+
+		dev_info(&client->dev,"Backup EEPROM value: %2x\n",temp);
+		if(!ret && ((temp >> 2) & 0x23) != ( (bsm & 0x03) | (trickle << 5))){
+			
+			temp &= ~(0x0c); //clear existing bits
+			temp |= ((bsm << 2) & 0x0c) | (trickle << 5); //set new bits			
+			ret = rv3028_eeprom_write((void*)rv3028,RV3028_BACKUP,(void*)&temp,1);
+			dev_info(&client->dev,"Updated EEPROM BSM value.\n");	
+		}else if(ret){
+			dev_warn(&client->dev, "Failed to read eeprom to update BSM!\n");
+		}
+
+		temp = 0;
+		ret = regmap_read(rv3028->regmap, RV3028_BACKUP,&temp);
+		if(!ret && (((temp >> 2) & 0x3) != bsm || ((temp & 0x20) >> 5) != trickle )){
+			temp &= ~(0x0C);
+			temp |= ((bsm << 2) & 0x0c);
+			temp |= (trickle << 5);
+			ret = regmap_write(rv3028->regmap,RV3028_BACKUP,temp);
+			dev_info(&client->dev,"Set BSM Value to %2x\n",temp);
+		}else if(ret){
+			dev_warn(&client->dev,"Failed to update EEPROM_BACKUP register.\n");
 		}
 	}
 

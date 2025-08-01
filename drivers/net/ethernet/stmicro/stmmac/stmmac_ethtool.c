@@ -663,6 +663,13 @@ static int stmmac_set_wol(struct net_device *dev, struct ethtool_wolinfo *wol)
 	if (!device_can_wakeup(priv->device))
 		return -EOPNOTSUPP;
 
+#ifdef CONFIG_KSZ_SWITCH
+   /* Operate only on the main device. */
+   if (priv != priv->hw_priv)
+       return 0;
+#endif
+
+
 	if (!priv->plat->pmt) {
 		int ret = phylink_ethtool_set_wol(priv->phylink, wol);
 

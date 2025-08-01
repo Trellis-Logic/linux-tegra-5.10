@@ -71,10 +71,21 @@
 #define LED_N_OFF_H(N)	(PCA9685_LEDX_OFF_H + (4 * (N)))
 #define LED_N_OFF_L(N)	(PCA9685_LEDX_OFF_L + (4 * (N)))
 
+
 struct pca9685 {
 	struct pwm_chip chip;
 	struct regmap *regmap;
 	int period_ns;
+
+//period_ns_request: stores save states of pwm settings that are recalled when enable is set
+//Note that there is only one global period setting for the entire chip, therefore
+//enabling an individual pwm will change
+//the period of all pwm interfaces to what is set in that pwm's sysfs, and since the on/off time is 
+//are percentages of the period led brightness of other leds won't appear to be affected...
+//It is recommended you keep the period settings the same between all pwms in the sysfs.
+    int period_ns_request[PCA9685_MAXCHAN]; 
+    int duty_ns[PCA9685_MAXCHAN];
+    unsigned char enable[PCA9685_MAXCHAN];
 #if IS_ENABLED(CONFIG_GPIOLIB)
 	struct mutex lock;
 	struct gpio_chip gpio;
@@ -125,6 +136,16 @@ static void pca9685_pwm_clear_inuse(struct pca9685 *pca, int pwm_idx)
 	mutex_unlock(&pca->lock);
 }
 
+static void pca9685_set_sleep_mode(struct pca9685 *pca, bool enable)
+{
+	regmap_update_bits(pca->regmap, PCA9685_MODE1,
+			   MODE1_SLEEP, enable ? MODE1_SLEEP : 0);
+	if (!enable) {
+		/* Wait 500us for the oscillator to be back up */
+		udelay(500);
+	}
+}
+
 static int pca9685_pwm_gpio_request(struct gpio_chip *gpio, unsigned int offset)
 {
 	struct pca9685 *pca = gpiochip_get_data(gpio);
@@ -156,9 +177,9 @@ static void pca9685_pwm_gpio_set(struct gpio_chip *gpio, unsigned int offset,
 	/* Clear both OFF registers */
 	regmap_write(pca->regmap, LED_N_OFF_L(pwm->hwpwm), 0);
 	regmap_write(pca->regmap, LED_N_OFF_H(pwm->hwpwm), 0);
-
 	/* Set the full ON bit */
 	regmap_write(pca->regmap, LED_N_ON_H(pwm->hwpwm), on);
+    pca9685_set_sleep_mode(pca, false); //make sure outputs are enabled
 }
 
 static void pca9685_pwm_gpio_free(struct gpio_chip *gpio, unsigned int offset)
@@ -236,15 +257,7 @@ static inline int pca9685_pwm_gpio_probe(struct pca9685 *pca)
 }
 #endif
 
-static void pca9685_set_sleep_mode(struct pca9685 *pca, bool enable)
-{
-	regmap_update_bits(pca->regmap, PCA9685_MODE1,
-			   MODE1_SLEEP, enable ? MODE1_SLEEP : 0);
-	if (!enable) {
-		/* Wait 500us for the oscillator to be back up */
-		udelay(500);
-	}
-}
+
 
 static int pca9685_pwm_config(struct pwm_chip *chip, struct pwm_device *pwm,
 			      int duty_ns, int period_ns)
@@ -254,7 +267,13 @@ static int pca9685_pwm_config(struct pwm_chip *chip, struct pwm_device *pwm,
 	unsigned int reg;
 	int prescale;
 
-	if (period_ns != pca->period_ns) {
+    //backup data for enable/disable toggle
+    pca->duty_ns[pwm->hwpwm] = duty_ns;   
+	pca->period_ns_request[pwm->hwpwm] = period_ns;
+    if (!pca->enable[pwm->hwpwm]){
+        return 0; //detected disabled pwm 
+    }
+    if (period_ns != pca->period_ns) {
 		prescale = DIV_ROUND_CLOSEST(PCA9685_OSC_CLOCK_MHZ * period_ns,
 					     PCA9685_COUNTER_RANGE * 1000) - 1;
 
@@ -323,7 +342,6 @@ static int pca9685_pwm_config(struct pwm_chip *chip, struct pwm_device *pwm,
 
 	duty = PCA9685_COUNTER_RANGE * (unsigned long long)duty_ns;
 	duty = DIV_ROUND_UP_ULL(duty, period_ns);
-
 	if (pwm->hwpwm >= PCA9685_MAXCHAN)
 		reg = PCA9685_ALL_LED_OFF_L;
 	else
@@ -353,7 +371,7 @@ static int pca9685_pwm_enable(struct pwm_chip *chip, struct pwm_device *pwm)
 {
 	struct pca9685 *pca = to_pca(chip);
 	unsigned int reg;
-
+    pca->enable[pwm->hwpwm]=1;
 	/*
 	 * The PWM subsystem does not support a pre-delay.
 	 * So, set the ON-timeout to 0
@@ -382,7 +400,9 @@ static int pca9685_pwm_enable(struct pwm_chip *chip, struct pwm_device *pwm)
 		reg = LED_N_OFF_H(pwm->hwpwm);
 
 	regmap_update_bits(pca->regmap, reg, LED_FULL, 0x0);
-
+    pca9685_pwm_config(chip, pwm,
+                  pca->duty_ns[pwm->hwpwm], pca->period_ns_request[pwm->hwpwm]);
+    
 	return 0;
 }
 
@@ -390,7 +410,7 @@ static void pca9685_pwm_disable(struct pwm_chip *chip, struct pwm_device *pwm)
 {
 	struct pca9685 *pca = to_pca(chip);
 	unsigned int reg;
-
+    pca->enable[pwm->hwpwm]=0;
 	if (pwm->hwpwm >= PCA9685_MAXCHAN)
 		reg = PCA9685_ALL_LED_OFF_H;
 	else
