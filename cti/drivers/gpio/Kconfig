@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0
+
+config CTI_I2C_DS4520_GPIO
+    tristate "CTI DS4520 IO Expander"
+    help
+       DS4520 IO Expander
+
