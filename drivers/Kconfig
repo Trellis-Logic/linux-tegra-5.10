@@ -236,3 +236,10 @@ source "drivers/counter/Kconfig"
 
 source "drivers/most/Kconfig"
 endmenu
+append_menu "Device Drivers"
+
+if ARCH_TEGRA
+source "drivers/stereolabs/Kconfig"
+endif
+
+endmenu
