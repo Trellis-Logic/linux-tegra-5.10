@@ -388,7 +388,7 @@ static int tegra_vi_graph_notify_complete(struct v4l2_async_notifier *notifier)
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 4, 0)
 	ret = video_register_device(chan->video, VFL_TYPE_GRABBER, -1);
 #else
-	ret = video_register_device(chan->video, VFL_TYPE_VIDEO, -1);
+	ret = video_register_device(chan->video, VFL_TYPE_VIDEO, chan->id);
 #endif
 	if (ret < 0) {
 		dev_err(chan->vi->dev, "failed to register %s\n",
@@ -537,8 +537,10 @@ int tegra_vi_get_port_info(struct tegra_channel *chan,
 			continue;
 
 		ret = of_property_read_u32(port, "reg", &value);
-		if (ret < 0)
+		if (ret < 0){
+			ret = 0;
 			continue;
+		}
 
 		if (value != index)
 			continue;

@@ -93,8 +93,9 @@
 static int majorNumber;
 static struct class* tsc_charClass = NULL;
 static struct device* tsc_charDevice = NULL;
+#if defined(CONFIG_NV_VIDEO_HAWK_OWL)
 extern int Hawk_Owl_Fsync_program(int fsync_type);
-
+#endif
 /**
  * struct tsc_signal_controller_features: TSC signal controller SW feature support.
  * @rational_locking:
@@ -470,7 +471,9 @@ static int cdi_tsc_chardev_open(struct inode* inode, struct file* file)
 {
     pr_info("%s:Device opened\n",__func__);
     /* Set External Fsync */
+#if defined(CONFIG_NV_VIDEO_HAWK_OWL)
     Hawk_Owl_Fsync_program(EXTERNAL_FSYNC);
+#endif
     return 0;
 }
 
@@ -479,8 +482,9 @@ static int cdi_tsc_chardev_release(struct inode* inode, struct file* file)
 
 	pr_info("%s:Device closed\n",__func__);
 	/* Set back to Internal Fsync */
+#if defined(CONFIG_NV_VIDEO_HAWK_OWL)
 	Hawk_Owl_Fsync_program(INTERNAL_FSYNC);
-
+#endif
 	return 0;
 }
 

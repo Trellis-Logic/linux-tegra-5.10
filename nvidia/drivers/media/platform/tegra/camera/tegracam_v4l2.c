@@ -111,6 +111,44 @@ error:
 	return err;
 }
 
+#if defined(CONFIG_VIDEO_ECAM_ISP)
+static int tegracam_g_parm(struct v4l2_subdev *sd, struct v4l2_streamparm *param)
+{
+   struct i2c_client *client = v4l2_get_subdevdata(sd);
+   struct camera_common_data *s_data = to_camera_common_data(&client->dev);
+
+   param->parm.capture.capability |= V4L2_CAP_TIMEPERFRAME;
+   param->parm.capture.timeperframe.denominator =  s_data->frmfmt[s_data->mode].framerates[0];
+   param->parm.capture.timeperframe.numerator = 1;
+
+   return 0;
+}
+
+static int tegracam_s_parm(struct v4l2_subdev *sd, struct v4l2_streamparm *param)
+{
+   struct i2c_client *client = v4l2_get_subdevdata(sd);
+   struct camera_common_data *s_data = to_camera_common_data(&client->dev);
+   int ret;
+
+   for (ret = 0; ret < s_data->frmfmt[s_data->mode].num_framerates; ret++) {
+       if ((s_data->frmfmt[s_data->mode].framerates[ret] ==
+                   param->parm.capture.timeperframe.denominator)) {
+           param->parm.capture.capability |= V4L2_CAP_TIMEPERFRAME;
+           param->parm.capture.timeperframe.denominator =
+               s_data->frmfmt[s_data->mode].framerates[ret];
+           param->parm.capture.timeperframe.numerator = 1;
+           return 0;
+       }
+   }
+   param->parm.capture.capability |= V4L2_CAP_TIMEPERFRAME;
+   param->parm.capture.timeperframe.denominator =
+       s_data->frmfmt[s_data->mode].framerates[0];
+   param->parm.capture.timeperframe.numerator = 1;
+   return 0;
+}
+#endif
+
+
 static int v4l2sd_g_input_status(struct v4l2_subdev *sd, u32 *status)
 {
 	struct i2c_client *client = v4l2_get_subdevdata(sd);
@@ -130,6 +168,13 @@ static struct v4l2_subdev_video_ops v4l2sd_video_ops = {
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
 	.g_mbus_config	= camera_common_g_mbus_config,
 #endif
+
+#if defined(CONFIG_VIDEO_ECAM_ISP)
+   .g_parm     = tegracam_g_parm,
+   .s_parm     = tegracam_s_parm,
+#endif
+
+
 	.g_input_status = v4l2sd_g_input_status,
 };
 
@@ -201,10 +246,17 @@ int tegracam_v4l2subdev_register(struct tegracam_device *tc_dev,
 				bool is_sensor)
 {
 	struct camera_common_data *s_data = tc_dev->s_data;
-	struct tegracam_ctrl_handler *ctrl_hdl;
-	struct v4l2_subdev *sd = NULL;
-	struct device *dev = tc_dev->dev;
-	int err = 0;
+   struct camera_common_sensor_ops *sensor_ops = s_data->ops;
+    struct tegracam_ctrl_handler *ctrl_hdl;
+
+
+    struct v4l2_subdev *sd = NULL;
+
+
+
+    struct device *dev = tc_dev->dev;
+	
+    int err = 0;
 
 	if (!s_data)
 		return -EINVAL;
@@ -226,6 +278,16 @@ int tegracam_v4l2subdev_register(struct tegracam_device *tc_dev,
 		dev_err(dev, "Failed to init ctrls %s\n", tc_dev->name);
 		return err;
 	}
+
+        if (sensor_ops->init_private_controls){
+            err = sensor_ops->init_private_controls(tc_dev);
+            if (err) {
+                    dev_err(dev, "Failet to init private ctrls %s\n", tc_dev->name);
+                    return err;
+            }
+        }
+
+
 	if (ctrl_hdl->ctrl_ops != NULL)
 		tc_dev->numctrls = ctrl_hdl->ctrl_ops->numctrls;
 	else

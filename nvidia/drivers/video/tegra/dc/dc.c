@@ -6378,7 +6378,8 @@ bool tegra_is_bl_display_initialized(int instance)
 		pr_debug("disable seamless set from DT\n");
 		return false;
 	}
-	return (dc->fb_mem->start != 0);
+	//return (dc->fb_mem->start != 0);
+   return false; //patch from nvidia to prevent CPU:0, Error:cbb-noc@0x2300000,irq=15 exception on boot
 }
 EXPORT_SYMBOL(tegra_is_bl_display_initialized);
 

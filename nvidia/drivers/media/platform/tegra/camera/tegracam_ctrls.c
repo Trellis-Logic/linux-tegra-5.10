@@ -55,8 +55,60 @@ static const u32 tegracam_override_cids[] = {
 	TEGRA_CAMERA_CID_GAIN,
 	TEGRA_CAMERA_CID_EXPOSURE,
 	TEGRA_CAMERA_CID_FRAME_RATE,
+	TEGRA_CAMERA_CID_BLACK_LEVEL,
+	TEGRA_CAMERA_CID_GAIN_OFFSET,
+	TEGRA_CAMERA_CID_EXPOSURE_THRESHOLD,
+	TEGRA_CAMERA_CID_EXPOSURE_THRESHOLD_HIGH,
+	TEGRA_CAMERA_CID_GC_START_POINT_FIRST,
+	TEGRA_CAMERA_CID_GC_START_POINT_SECOND,
+	TEGRA_CAMERA_CID_GC_GAIN_POINT_FIRST,
+	TEGRA_CAMERA_CID_GC_GAIN_POINT_SECOND,
 };
 #define NUM_OVERRIDE_CTRLS ARRAY_SIZE(tegracam_override_cids)
+
+static const char * const is_common_stream_mode[] = {
+    [0] = "Standalone",
+    [1] = "Sync Mode",
+    [2] = "External HW Sync Mode",
+};
+
+static const char * const is_common_operation_mode[] = {
+    [0] = "Master Mode",
+    [1] = "Slave Mode",
+};
+
+static const char * const is_common_sync_function[] = {
+    [0] = "Internal Sync",
+    [1] = "External Sync",
+};
+
+static const char * const is_common_i2c_broadcast[] = {
+    [0] = "Unicast",
+    [1] = "Broadcast",
+};
+
+
+static const char * const is_common_flip_mirror[] = {
+    [0]   = "No Flip/Mirror",
+    [1]   = "Vertical Flip",
+    [2]   = "Horizontal Mirror",
+    [3]   = "Vertical + Horizontal Flip/Mirror",
+};
+
+static const char * const is_global_shutter_mode[] = {
+    [0] = "Normal Mode",
+    [1] = "Sequential Trigger Mode",
+};
+
+static const char * const is_test_pattern_menu[] = {
+    [0] = "Dummy",
+};
+
+const char * const is_data_rate_menu[] = {
+    [0] = "Dummy",
+};
+
+
 
 static const u32 tegracam_sync_cids[] = {
 	TEGRA_CAMERA_CID_ALTERNATING_EXPOSURE,
@@ -81,7 +133,7 @@ static struct v4l2_ctrl_config ctrl_cfg_list[] = {
 		.id = TEGRA_CAMERA_CID_EXPOSURE,
 		.name = "Exposure",
 		.type = V4L2_CTRL_TYPE_INTEGER64,
-		.flags = V4L2_CTRL_FLAG_SLIDER,
+		.flags = V4L2_CTRL_FLAG_SLIDER | V4L2_CTRL_FLAG_UPDATE,
 		.min = CTRL_U64_MIN,
 		.max = CTRL_U64_MAX,
 		.def = CTRL_U64_MIN,
@@ -103,7 +155,7 @@ static struct v4l2_ctrl_config ctrl_cfg_list[] = {
 		.id = TEGRA_CAMERA_CID_FRAME_RATE,
 		.name = "Frame Rate",
 		.type = V4L2_CTRL_TYPE_INTEGER64,
-		.flags = V4L2_CTRL_FLAG_SLIDER,
+		.flags = V4L2_CTRL_FLAG_SLIDER | V4L2_CTRL_FLAG_UPDATE,
 		.min = CTRL_U64_MIN,
 		.max = CTRL_U64_MAX,
 		.def = CTRL_U64_MIN,
@@ -130,6 +182,121 @@ static struct v4l2_ctrl_config ctrl_cfg_list[] = {
 		.max = CTRL_MAX_STR_SIZE,
 		.step = 2,
 	},
+	{
+	     .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_STREAMING_MODE,
+        .name = "Streaming Mode",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_common_stream_mode) -1,
+        .def = 0,
+        .qmenu = is_common_stream_mode,
+    },
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_OPERATION_MODE,
+        .name = "Operation Mode",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_common_operation_mode) -1,
+        .def = 0,
+        .qmenu = is_common_operation_mode,
+    },
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_SYNC_FUNCTION,
+        .name = "Synchronizing Function",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_common_sync_function) -1,
+        .def = 1,
+        .qmenu = is_common_sync_function,
+    },
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_BROADCAST,
+        .name = "I2C Broadcast controls",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_common_i2c_broadcast) -1,
+        .def = 0,
+        .qmenu = is_common_i2c_broadcast,
+    },
+     {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_BLACK_LEVEL,
+        .name = "Black Level",
+        .type = V4L2_CTRL_TYPE_INTEGER64,
+        .flags = V4L2_CTRL_FLAG_SLIDER | V4L2_CTRL_FLAG_EXECUTE_ON_WRITE,
+        .min = CTRL_U64_MIN,
+        .max = CTRL_U64_MAX,
+        .def = CTRL_U64_MIN,
+        .step = 1,
+      },
+        {
+                .ops = &tegracam_ctrl_ops,
+                .id = TEGRA_CAMERA_CID_DIGITAL_GAIN,
+                .name = "Digital gain",
+                .type = V4L2_CTRL_TYPE_INTEGER64,
+                .flags = V4L2_CTRL_FLAG_SLIDER,
+                .min = CTRL_U64_MIN,
+                .max = CTRL_U64_MAX,
+                .def = CTRL_U64_MIN,
+                .step = 1,
+        },
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_FLIP_MIRROR,
+        .name = "Flip/Mirror",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_common_flip_mirror) -1,
+        .def = 0,
+        .qmenu = is_common_flip_mirror,
+    },
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_SHUTTER_MODE,
+        .name = "Global Shutter Mode",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_global_shutter_mode) -1,
+        .def = 0,
+        .qmenu = is_global_shutter_mode,
+    },
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_SHUTTER_MODE_IMX568,
+        .name = "Global Shutter Mode IMX568",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_global_shutter_mode) -1,
+        .def = 0,
+        .qmenu = is_global_shutter_mode,
+    },
+
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_TEST_PATTERN,
+        .name = "Test Pattern",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_test_pattern_menu) - 1,
+        .def = 0,
+        .qmenu = is_test_pattern_menu,
+    },
+    {
+        .ops = &tegracam_ctrl_ops,
+        .id = TEGRA_CAMERA_CID_DATA_RATE,
+        .name = "Data Rate",
+        .type = V4L2_CTRL_TYPE_MENU,
+        .min = 0,
+        .max = ARRAY_SIZE(is_data_rate_menu) - 1,
+        .def = 0,
+        .qmenu = is_data_rate_menu,
+    },
+
+
 	{
 		.ops = &tegracam_ctrl_ops,
 		.id = TEGRA_CAMERA_CID_FUSE_ID,
@@ -192,6 +359,31 @@ static struct v4l2_ctrl_config ctrl_cfg_list[] = {
 		.max = CTRL_U8_MAX,
 		.step = 1,
 	},
+#if defined(CONFIG_VIDEO_ECAM_ISP_MULTICAM)
+   {
+       .ops = &tegracam_ctrl_ops,
+       .id = TEGRA_CAMERA_CID_MASTER_SLAVE_SELECT,
+       .name = "Master-Slave Mode",
+       .type = V4L2_CTRL_TYPE_INTEGER_MENU,
+       .min = 0,
+       .max = ARRAY_SIZE(switch_ctrl_qmenu) - 1,
+       .menu_skip_mask = 0,
+       .def = 0,
+       .qmenu_int = switch_ctrl_qmenu,
+   },
+   {
+       .ops = &tegracam_ctrl_ops,
+       .id = TEGRA_CAMERA_CID_FRAME_SYNC,
+       .name = "Frame Sync Mode",
+       .type = V4L2_CTRL_TYPE_INTEGER64,
+       .flags = V4L2_CTRL_FLAG_SLIDER,
+       .min = 0,
+       .max = CTRL_U32_MAX,
+       .step = 1,
+   },
+#endif
+
+
 };
 
 static int tegracam_get_ctrl_index(u32 cid)
@@ -356,6 +548,53 @@ static int tegracam_set_ctrls(struct tegracam_ctrl_handler *handler,
 		err = ops->set_alternating_exposure(tc_dev,
 			(struct alternating_exposure_cfg *)ctrl->p_new.p);
 		break;
+
+	case TEGRA_CAMERA_CID_STREAMING_MODE:
+                err = ops->set_streaming_mode(tc_dev, *ctrl->p_new.p_u32);
+                break;
+        case TEGRA_CAMERA_CID_OPERATION_MODE:
+                err = ops->set_operation_mode(tc_dev, *ctrl->p_new.p_u32);
+                break;
+        case TEGRA_CAMERA_CID_SYNC_FUNCTION:
+                err = ops->set_sync_feature(tc_dev, *ctrl->p_new.p_u32);
+                break;
+        case TEGRA_CAMERA_CID_BROADCAST:
+                err = ops->set_broadcast_ctrl(tc_dev, ctrl);
+                break;
+        case TEGRA_CAMERA_CID_BLACK_LEVEL:
+                err = ops->set_black_level(tc_dev, *ctrl->p_new.p_s64);
+                break;
+       case TEGRA_CAMERA_CID_DIGITAL_GAIN:
+            err = ops->set_digital_gain(tc_dev, *ctrl->p_new.p_s64);
+            break;
+       case TEGRA_CAMERA_CID_FLIP_MIRROR:
+           err = ops->set_orientation(tc_dev, *ctrl->p_new.p_u32);
+           break;
+       case TEGRA_CAMERA_CID_SHUTTER_MODE:
+           err = ops->set_shutter_mode(tc_dev, ctrl);
+           break;
+       case TEGRA_CAMERA_CID_SHUTTER_MODE_IMX568:
+            err = ops->set_shutter_mode_imx568(tc_dev, *ctrl->p_new.p_u32);
+            break;
+       case TEGRA_CAMERA_CID_TEST_PATTERN:
+       err = ops->set_test_pattern(tc_dev, *ctrl->p_new.p_u32);
+       break;
+   case TEGRA_CAMERA_CID_DATA_RATE:
+       err = ops->set_data_rate(tc_dev, *ctrl->p_new.p_u32);
+       break;
+#if defined(CONFIG_VIDEO_ECAM_ISP_MULTICAM)
+   case TEGRA_CAMERA_CID_MASTER_SLAVE_SELECT:
+       if (switch_ctrl_qmenu[ctrl->val] == SWITCH_ON)
+           err = ops->set_master_mode(tc_dev, 1);
+       else
+           err = ops->set_master_mode(tc_dev, 0);
+       break;
+   case TEGRA_CAMERA_CID_FRAME_SYNC:
+       err = ops->set_frame_sync_mode(tc_dev, *ctrl->p_new.p_s64);
+       break;
+#endif
+
+
 	default:
 		pr_err("%s: unknown ctrl id.\n", __func__);
 		return -EINVAL;
@@ -428,6 +667,15 @@ static int tegracam_set_ctrls_ex(struct tegracam_ctrl_handler *handler,
 		break;
 	case TEGRA_CAMERA_CID_HDR_EN:
 		break;
+#if defined(CONFIG_VIDEO_ECAM_ISP_MULTICAM)
+   case TEGRA_CAMERA_CID_MASTER_SLAVE_SELECT:
+       err = ops->set_master_mode_ex(tc_dev, blob, *ctrl->p_new.p_s64);
+       break;
+   case TEGRA_CAMERA_CID_FRAME_SYNC:
+       err = ops->set_frame_sync_mode_ex(tc_dev, blob, *ctrl->p_new.p_s64);
+       break;
+#endif
+
 	default:
 		pr_err("%s: unknown ctrl id.\n", __func__);
 		return -EINVAL;
@@ -566,6 +814,32 @@ int tegracam_ctrl_set_overrides(struct tegracam_ctrl_handler *hdl)
 				else
 					err = ops->set_frame_rate(tc_dev, val);
 				break;
+            case TEGRA_CAMERA_CID_BLACK_LEVEL:
+                                        err = ops->set_black_level(tc_dev, val);
+                                break;
+                        case TEGRA_CAMERA_CID_GC_START_POINT_FIRST:
+                            err = ops->set_gc_point_first(tc_dev, val);
+                            break;
+                    case TEGRA_CAMERA_CID_GC_START_POINT_SECOND:
+                            err = ops->set_gc_point_second(tc_dev, val);
+                            break;
+                   case TEGRA_CAMERA_CID_GC_GAIN_POINT_FIRST:
+                            err = ops->set_gc_gain_point_first(tc_dev, val);
+                            break;
+                    case TEGRA_CAMERA_CID_GC_GAIN_POINT_SECOND:
+                            err = ops->set_gc_gain_point_second(tc_dev, val);
+                            break;
+                    case TEGRA_CAMERA_CID_GAIN_OFFSET:
+                            err = ops->set_gain_offset(tc_dev, val);
+                            break;
+                    case TEGRA_CAMERA_CID_EXPOSURE_THRESHOLD:
+                            err = ops->set_exposure_threshold(tc_dev, val);
+                            break;
+                    case TEGRA_CAMERA_CID_EXPOSURE_THRESHOLD_HIGH:
+                            err = ops->set_exposure_threshold_high(tc_dev, val);
+                            break;
+
+
 			default:
 				dev_err(dev, "%s: unsupported override %x\n",
 						__func__, control.id);
@@ -638,6 +912,16 @@ int tegracam_init_ctrl_ranges_by_mode(
 				ctrlprops->step_exp_time.val,
 				ctrlprops->default_exp_time.val);
 			break;
+#if defined(CONFIG_VIDEO_ECAM_ISP_MULTICAM)
+       case TEGRA_CAMERA_CID_FRAME_SYNC:
+           err = v4l2_ctrl_modify_range(ctrl,
+               ctrl->minimum,
+               ctrlprops->max_sync_modes,
+               ctrl->step,
+               ctrl->default_value);
+           break;
+#endif
+
 		case TEGRA_CAMERA_CID_EXPOSURE_SHORT:
 			/*
 			 * min_hdr_ratio should be equal to max_hdr_ratio.
@@ -665,6 +949,24 @@ int tegracam_init_ctrl_ranges_by_mode(
 				max_short_exp_time,
 				default_short_exp_time);
 			break;
+	 	case TEGRA_CAMERA_CID_BLACK_LEVEL:
+           err = v4l2_ctrl_modify_range(ctrl,
+                                         ctrl->minimum,
+                                         s_data->blklvl_max_range,
+                                         ctrl->step, ctrl->default_value);
+                break;
+        case TEGRA_CAMERA_CID_DIGITAL_GAIN:
+            ctrl->default_value = clamp_val(s_data->dig_gain_def_value,
+                                                     s_data->dig_gain_min_range,
+                                                     s_data->dig_gain_max_range);
+           err = v4l2_ctrl_modify_range(ctrl,
+                                         s_data->dig_gain_min_range,
+                                         s_data->dig_gain_max_range,
+                                         ctrl->step, ctrl->default_value);
+            break;
+
+
+
 		default:
 			/* Not required to modify these control ranges */
 			break;
@@ -829,6 +1131,29 @@ static int tegracam_check_ctrl_ops(
 		/* The below controls are handled by framework */
 		case TEGRA_CAMERA_CID_SENSOR_MODE_ID:
 		case TEGRA_CAMERA_CID_HDR_EN:
+		case TEGRA_CAMERA_CID_DATA_RATE:
+                case TEGRA_CAMERA_CID_TEST_PATTERN:
+                case TEGRA_CAMERA_CID_HDR_CONTROL:
+                case TEGRA_CAMERA_CID_HDR_LIN_KNEE1:
+                case TEGRA_CAMERA_CID_HDR_LIN_KNEE2:
+                case TEGRA_CAMERA_CID_XVS_XHS_STATE:
+                case TEGRA_CAMERA_CID_PWL_LUT_CONTROL:
+                case TEGRA_CAMERA_CID_DIGITAL_GAIN_SHORT:
+                case TEGRA_CAMERA_CID_BLACK_LEVEL_SHORT:
+                case TEGRA_CAMERA_CID_STREAMING_MODE:
+                case TEGRA_CAMERA_CID_OPERATION_MODE:
+                case TEGRA_CAMERA_CID_SYNC_FUNCTION:
+                case TEGRA_CAMERA_CID_BROADCAST:
+                case TEGRA_CAMERA_CID_BLACK_LEVEL:
+                case TEGRA_CAMERA_CID_DIGITAL_GAIN:
+                case TEGRA_CAMERA_CID_FLIP_MIRROR:
+                case TEGRA_CAMERA_CID_SHUTTER_MODE:
+                case TEGRA_CAMERA_CID_SHUTTER_MODE_IMX568:
+#if defined(CONFIG_VIDEO_ECAM_ISP_MULTICAM)
+       case TEGRA_CAMERA_CID_MASTER_SLAVE_SELECT:
+#endif
+
+
 			mode_ops++;
 			break;
 		default:

@@ -649,7 +649,7 @@ static void toggle_gpio(unsigned int gpio, int val)
 	}
 }
 
-unsigned char errorcheck(char *data, unsigned int len)
+static unsigned char errorcheck(char *data, unsigned int len)
 {
 	unsigned int i = 0;
 	unsigned char crc = 0x00;

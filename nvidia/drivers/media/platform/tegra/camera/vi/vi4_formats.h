@@ -133,8 +133,14 @@ static const struct tegra_video_format vi4_video_formats[] = {
 				RGB888, RGB32, "RGB-8-8-8-8"),
 
 	/* YUV422 */
+#ifndef CONFIG_VIDEO_ECAM
+   /*
+    * Fixed v4l2-compliance test issue
+    * Duplicate UYVY Format enumeration for the same device
+    */
 	TEGRA_VIDEO_FORMAT(YUV422, 16, UYVY8_1X16, 2, 1, T_U8_Y8__V8_Y8,
 				YUV422_8, UYVY, "YUV 4:2:2"),
+#endif
 	TEGRA_VIDEO_FORMAT(YUV422, 16, VYUY8_1X16, 2, 1, T_V8_Y8__U8_Y8,
 				YUV422_8, VYUY, "YUV 4:2:2"),
 	TEGRA_VIDEO_FORMAT(YUV422, 16, YUYV8_1X16, 2, 1, T_Y8_U8__Y8_V8,

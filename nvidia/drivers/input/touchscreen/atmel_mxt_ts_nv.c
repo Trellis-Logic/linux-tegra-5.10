@@ -618,6 +618,7 @@ static int mxt_lookup_bootloader_address(struct mxt_data *data, bool retry)
 			break;
 		}
 		/* Fall through for normal case */
+               fallthrough;
 	case 0x4c:
 	case 0x4d:
 	case 0x5a:

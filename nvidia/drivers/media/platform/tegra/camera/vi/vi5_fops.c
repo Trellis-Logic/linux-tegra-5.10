@@ -29,6 +29,7 @@
 #include "nvhost_acm.h"
 #include "vi5_formats.h"
 #include "vi5_fops.h"
+#include <media/vi.h>
 #include <trace/events/camera_common.h>
 
 #define DEFAULT_FRAMERATE	30
@@ -41,6 +42,31 @@
 #define VI_CHAN_PATH_MAX 40
 
 #define CAPTURE_TIMEOUT_MS	2500
+
+
+/*For Econ stream monitor wait Queue*/
+
+#define ECON_NUM_OF_ERR_CNT 5
+#define DEV_NAME_CHAR_SKIP 11
+#define DEV_NAME_CHAR 17
+wait_queue_head_t econ_err_hand_q;
+int econ_frame_err_track = 0;
+int econ_num_uncorr_err = 0;
+char econ_dev_name[32];
+static uint8_t check_queue_init = 0;
+
+
+struct vb2_dc_buf {
+	struct device* dev;
+	void *vaddr;
+	unsigned long size;
+	void *cookie;
+	dma_addr_t dma_addr;
+	unsigned long attrs;
+	enum dma_data_direction dma_dir;
+	struct sg_table *dma_sgt;
+	struct frame_vector *vec;
+};
 
 static const struct vi_capture_setup default_setup = {
 	.channel_flags = 0
@@ -228,6 +254,16 @@ static int vi5_add_ctrls(struct tegra_channel *chan)
 
 	/* Add vi5 custom controls */
 	for (i = 0; i < ARRAY_SIZE(vi5_custom_ctrls); i++) {
+
+#ifdef CONFIG_VIDEO_ECAM
+       /* Skipped below 3 controls for econ YUV camera modules */
+       if (vi5_custom_ctrls[i].id == TEGRA_CAMERA_CID_SENSOR_CONFIG ||
+           vi5_custom_ctrls[i].id == TEGRA_CAMERA_CID_SENSOR_MODE_BLOB ||
+           vi5_custom_ctrls[i].id == TEGRA_CAMERA_CID_SENSOR_CONTROL_BLOB )
+                        continue;
+#endif
+
+
 		v4l2_ctrl_new_custom(&chan->ctrl_handler,
 			&vi5_custom_ctrls[i], NULL);
 		if (chan->ctrl_handler.error) {
@@ -288,7 +324,12 @@ static int vi5_channel_setup_queue(struct tegra_channel *chan,
 	unsigned int *nbuffers)
 {
 	int ret = 0;
-
+   /* Initialize Econ wait queue */
+   if(check_queue_init == 0){
+       init_waitqueue_head(&econ_err_hand_q);
+       printk("Initialized E-con wait queue\n");
+       check_queue_init = 1;
+   }
 	*nbuffers = clamp(*nbuffers, CAPTURE_MIN_BUFFERS, CAPTURE_MAX_BUFFERS);
 
 	ret = tegra_channel_alloc_buffer_queue(chan, *nbuffers);
@@ -394,6 +435,12 @@ static void vi5_setup_surface(struct tegra_channel *chan,
 		capture_data->requests_memoryinfo[descr_index];
 	struct capture_descriptor *desc = &chan->request[vi_port][descr_index];
 
+
+	dma_addr_t embedded_data_buf = buf->addr + chan->buffer_offset[vi_port] + chan->format.sizeimage + EMBEDDED_DATA_BUFFER_ZONE_SIZE;
+	struct vb2_dc_buf* buf_priv = (struct vb2_dc_buf*)buf->buf.vb2_buf.planes[vi_port].mem_priv;
+	uint16_t *ptr_to_embedded_data = (uint16_t*)buf_priv->vaddr;
+	uint32_t end_of_image_offset_words = (chan->buffer_offset[vi_port] + chan->format.sizeimage) / 2;
+
 	if (chan->valid_ports > NVCSI_STREAM_1) {
 		height = chan->gang_height;
 		width = chan->gang_width;
@@ -423,13 +470,16 @@ static void vi5_setup_surface(struct tegra_channel *chan,
 		desc->ch_cfg.frame.embed_y = chan->embedded_data_height;
 
 		desc_memoryinfo->surface[VI_ATOMP_SURFACE_EMBEDDED].base_address
-			= chan->emb_buf;
+			= embedded_data_buf;
 		desc_memoryinfo->surface[VI_ATOMP_SURFACE_EMBEDDED].size
 			= desc->ch_cfg.frame.embed_x * desc->ch_cfg.frame.embed_y;
 
 		desc->ch_cfg.atomp.surface_stride[VI_ATOMP_SURFACE_EMBEDDED]
 			= chan->embedded_data_width * BPP_MEM;
 	}
+
+	ptr_to_embedded_data[end_of_image_offset_words] = chan->embedded_data_width;
+	ptr_to_embedded_data[end_of_image_offset_words + 1] = chan->embedded_data_height;
 
 	chan->capture_descr_sequence += 1;
 }
@@ -607,6 +657,17 @@ static void vi5_capture_dequeue(struct tegra_channel *chan,
 	goto rel_buf;
 
 uncorr_err:
+   /* Monitor and Set Streaming monitor flags for ECON cam */
+//   memcpy(econ_dev_name,
+//           chan->video->name + DEV_NAME_CHAR_SKIP, DEV_NAME_CHAR);
+//
+//   econ_num_uncorr_err++;
+//   dev_warn(vi->dev,"Uncorr_ERR_Occured %d Times\n",econ_num_uncorr_err);
+//   if(econ_num_uncorr_err > ECON_NUM_OF_ERR_CNT && econ_frame_err_track == 0){
+//       econ_frame_err_track = 1;
+//       wake_up_interruptible(&econ_err_hand_q);
+//   }
+
 	spin_lock_irqsave(&chan->capture_state_lock, flags);
 	chan->capture_state = CAPTURE_ERROR;
 	spin_unlock_irqrestore(&chan->capture_state_lock, flags);
@@ -616,6 +677,11 @@ uncorr_err:
 rel_buf:
 	vi5_release_buffer(chan, buf);
 }
+/* Export the symbols to use in Sensor driver */
+EXPORT_SYMBOL(econ_dev_name);
+EXPORT_SYMBOL(econ_err_hand_q);
+EXPORT_SYMBOL(econ_num_uncorr_err);
+EXPORT_SYMBOL(econ_frame_err_track);
 
 static int vi5_channel_error_recover(struct tegra_channel *chan,
 	bool queue_error)
@@ -989,13 +1055,18 @@ static int vi5_channel_stop_streaming(struct vb2_queue *vq)
 {
 	struct tegra_channel *chan = vb2_get_drv_priv(vq);
 	int vi_port = 0;
-	if (!chan->bypass)
+#ifdef CONFIG_VIDEO_ECAM
+	if (!chan->bypass) {
+#else
+    if (!chan->bypass)
+#endif
 		vi5_channel_stop_kthreads(chan);
-
+#ifndef CONFIG_VIDEO_ECAM
 	/* csi stream/sensor(s) devices to be closed before vi channel */
 	tegra_channel_set_stream(chan, false);
 
 	if (!chan->bypass) {
+#endif
 		for (vi_port = 0; vi_port < chan->valid_ports; vi_port++) {
 			filp_close(chan->fp[vi_port], NULL);
 			chan->tegra_vi_channel[vi_port] = NULL;
@@ -1005,6 +1076,12 @@ static int vi5_channel_stop_streaming(struct vb2_queue *vq)
 		/* release all remaining buffers to v4l2 */
 		tegra_channel_queued_buf_done(chan, VB2_BUF_STATE_ERROR, false);
 	}
+
+#ifdef CONFIG_VIDEO_ECAM
+   /* csi stream/sensor(s) devices to be closed before vi channel */
+   tegra_channel_set_stream(chan, false);
+#endif
+
 
 	return 0;
 }
@@ -1047,6 +1124,10 @@ static int vi5_power_on(struct tegra_channel *chan)
 		dev_err(vi->dev, "Failed to power on subdevices\n");
 		return ret;
 	}
+#ifdef CONFIG_VIDEO_ECAM
+   /* csi stream/sensor(s) devices to be closed before vi channel */
+   tegra_channel_set_stream(chan, false);
+#endif
 
 	return 0;
 }

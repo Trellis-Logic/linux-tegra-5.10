@@ -22,6 +22,7 @@
 #include "nvhost_acm.h"
 #include "vi4_formats.h"
 #include "vi/vi_notify.h"
+#include <media/vi.h>
 #include "vi4_fops.h"
 #include <media/sensor_common.h>
 #include <trace/events/camera_common.h>
@@ -37,7 +38,11 @@
 /* 256 byte alignment in accordance to NvRmSurface Pitch alignment.
  * It is the worst case scenario considering VIC engine requirements
  */
+#ifdef CONFIG_VIDEO_ECAM
+#define RM_SURFACE_ALIGNMENT 64
+#else
 #define RM_SURFACE_ALIGNMENT 256
+#endif
 
 static void tegra_channel_error_recovery(struct tegra_channel *chan);
 static void tegra_channel_stop_kthreads(struct tegra_channel *chan);
@@ -249,17 +254,52 @@ static bool vi_notify_wait(struct tegra_channel *chan,
 	return true;
 }
 
+
+/* XXX originally defined in kernel-4.9/drivers/media/v4l2-core/videobuf2-dma-contig.c
+   This struct is private, so it is redefined here to be able to access the virtual address of the buffer.
+*/
+
+struct vb2_dc_buf {
+    struct device            *dev;
+    void                *vaddr;
+    unsigned long            size;
+    void                *cookie;
+    dma_addr_t            dma_addr;
+    unsigned long            attrs;
+    enum dma_data_direction        dma_dir;
+    struct sg_table            *dma_sgt;
+    struct frame_vector        *vec;
+#if 0
+    /* MMAP related */
+    struct vb2_vmarea_handler    handler;
+    atomic_t            refcount;
+    struct sg_table            *sgt_base;
+
+    /* DMABUF related */
+    struct dma_buf_attachment    *db_attach;
+#endif
+};
+
+
+
+
 static void tegra_channel_surface_setup(
 	struct tegra_channel *chan, struct tegra_channel_buffer *buf, int index)
 {
 	int vnc_id = chan->vnc_id[index];
+   unsigned int offset = chan->buffer_offset[index];
+   dma_addr_t embedded_data_buf = buf->addr + offset + chan->format.sizeimage + EMBEDDED_DATA_BUFFER_ZONE_SIZE; // add 8 bytes of space for storing info about embedded data
+   struct vb2_dc_buf* buf_priv = (struct vb2_dc_buf*)buf->buf.vb2_buf.planes[0].mem_priv;
+   uint16_t * ptr_to_embedded_data = (uint16_t *)buf_priv->vaddr;
+   uint32_t end_of_image_offset_words = (offset + chan->format.sizeimage) / 2;
+
 	u64 addr = 0;
 	u32 stride = 0;
 
 	if (chan->embedded_data_height > 0) {
-		addr = chan->emb_buf;
-		stride = chan->embedded_data_width * BPP_MEM;
-	}
+       addr = embedded_data_buf;
+       stride = chan->embedded_data_width * BPP_MEM;	
+    }
 
 	vi4_channel_write(chan, vnc_id, ATOMP_EMB_SURFACE_OFFSET0, addr);
 	vi4_channel_write(chan, vnc_id, ATOMP_EMB_SURFACE_OFFSET0_H, addr >> 32);
@@ -286,6 +326,9 @@ static void tegra_channel_surface_setup(
 	vi4_channel_write(chan, vnc_id, ATOMP_SURFACE_OFFSET2, 0x0);
 	vi4_channel_write(chan, vnc_id, ATOMP_SURFACE_OFFSET2_H, 0x0);
 	vi4_channel_write(chan, vnc_id, ATOMP_SURFACE_STRIDE2, 0x0);
+    ptr_to_embedded_data[end_of_image_offset_words] = chan->embedded_data_width;
+    ptr_to_embedded_data[end_of_image_offset_words + 1] = chan->embedded_data_height;
+
 }
 
 static void tegra_channel_handle_error(struct tegra_channel *chan)
@@ -1106,7 +1149,10 @@ static int vi4_channel_start_streaming(struct vb2_queue *vq, u32 count)
 	}
 
 	chan->sequence = 0;
-	chan->timeout = msecs_to_jiffies(200);
+	chan->timeout = msecs_to_jiffies(2500);
+
+
+
 	if (!chan->low_latency)
 		tegra_channel_init_ring_buffer(chan);
 

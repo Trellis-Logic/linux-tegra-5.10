@@ -251,7 +251,7 @@ static int pwm_tegra_tacho_capture(struct pwm_chip *chip,
 	tach0 = tachometer_readl(ptt, TACH_FAN_TACH0);
 	if (tach0 & TACH_FAN_TACH0_OVERFLOW_MASK) {
 		/* Fan is stalled, clear overflow state by writing 1 */
-		dev_info(ptt->dev, "Tachometer Overflow is detected\n");
+		dev_dbg(ptt->dev, "Tachometer Overflow is detected\n");
 		tachometer_writel(ptt, tach0, TACH_FAN_TACH0);
 	}
 

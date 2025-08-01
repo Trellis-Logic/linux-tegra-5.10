@@ -88,6 +88,7 @@ struct gmsl_link_ctx {
 	__u32 csi_mode;         /**< Deserializer CSI mode. */
 	__u32 ser_reg;          /**< Serializer slave address. */
 	__u32 sdev_reg;         /**< Sensor proxy slave address. */
+    __u32 reg_mux;
 	__u32 sdev_def;         /**< Sensor default slave address. */
 	bool serdev_found;      /**< Indicates whether the serializer device for
                              the specified sensor source was found. Set by

@@ -209,6 +209,7 @@ void tegracam_device_unregister(struct tegracam_device *tc_dev)
 	devm_kfree(tc_dev->dev, entry);
 	devm_kfree(tc_dev->dev, tc_dev->s_data->tegracam_ctrl_hdl);
 	devm_kfree(tc_dev->dev, tc_dev->s_data->power);
+    tc_dev->s_data->priv = NULL;
 	devm_kfree(tc_dev->dev, tc_dev->s_data);
 	tc_dev->s_data = NULL;
 }

@@ -22,8 +22,14 @@
 #define TEGRA_MAX_HEIGHT	32768U
 /* Width alignment */
 #define TEGRA_WIDTH_ALIGNMENT	1
+
+
 /* Stride alignment */
-#define TEGRA_STRIDE_ALIGNMENT	1
+#define TEGRA_STRIDE_ALIGNMENT  1 //MF: is constantly changed by Framos and econ patches to 256,
+                                  //Note that this breaks the headless v4l-ctl command for taking images on Hadron for the rpi-imx219 camera.
+                                  //Please test with default alignment before changing this value, as the shift to 256 might not be required,
+                                  //Stride alignment is supposed to be automatically calculated by the video backend!
+
 /* Height alignment */
 #define TEGRA_HEIGHT_ALIGNMENT	1
 /* Size alignment */

@@ -222,11 +222,11 @@ static void tegra_channel_ec_init(struct tegra_channel *chan)
 {
 	/*
 	 * error recover initialization sequence
-	 * set timeout as 200 ms, use default if fps not available
+	 * set timeout as 2500 ms, use default if fps not available
 	 * Time limit allow CSI to capture good frames and drop error frames
 	 * TODO: Get frame rate from sub-device and adopt timeout
 	 */
-	chan->timeout = msecs_to_jiffies(200);
+	chan->timeout = msecs_to_jiffies(2500);
 
 	/*
 	 * Sync point FIFO full blocks host interface

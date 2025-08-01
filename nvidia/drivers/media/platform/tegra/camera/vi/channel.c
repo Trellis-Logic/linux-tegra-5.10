@@ -208,9 +208,16 @@ static void tegra_channel_fmt_align(struct tegra_channel *chan,
 	if (chan->vi->fops->vi_stride_align)
 		chan->vi->fops->vi_stride_align(&bpl);
 
+#ifdef CONFIG_VIDEO_ECAM
+   /* Always update bytesperline value,if not it is causing streaming problem
+    * in some supported resolutions which have stride length not divisible by
+    * default RM_SURFACE_ALIGNMENT
+    */
+   *bytesperline = bpl;
+#else
 	if (!*bytesperline)
 		*bytesperline = bpl;
-
+#endif
 	/* Don't clamp the width based on bpl as stride and width can be
 	 * different. Aligned width also may force a sensor mode change other
 	 * than the requested one
@@ -265,9 +272,23 @@ static void tegra_channel_update_format(struct tegra_channel *chan,
 		const struct tegra_frac *bpp,
 		u32 preferred_stride)
 {
-	u32 denominator = (!bpp->denominator) ? 1 : bpp->denominator;
-	u32 numerator = (!bpp->numerator) ? 1 : bpp->numerator;
-	u32 bytesperline = (width * numerator / denominator);
+   u32 denominator;
+   u32 numerator;
+   u32 bytesperline;
+
+   if(!bpp){
+       printk(KERN_ERR "NULL BPP passed to %s\n",__func__);
+       return;
+   }
+
+   denominator = (!bpp->denominator) ? 1 : bpp->denominator;
+   numerator = (!bpp->numerator) ? 1 : bpp->numerator;
+   bytesperline = (width * numerator / denominator);
+
+   if(!chan){
+       printk(KERN_ERR "NULL Channel passed to %s\n",__func__);
+       return;
+   }
 
 	/* Align stride */
 	if (chan->vi->fops->vi_stride_align)
@@ -607,7 +628,11 @@ void tegra_channel_ring_buffer(struct tegra_channel *chan,
 	} else {
 		/* TODO: granular time code information */
 		vb->timecode.seconds = ts->tv_sec;
-	}
+#ifdef CONFIG_VIDEO_ECAM
+       /* update time stamp of the buffer :  We are using this time stamp for synchronization*/
+        vb->vb2_buf.timestamp = timespec64_to_ns(ts);
+#endif
+      }
 
 	/* release buffer N at N+2 frame start event */
 	if (chan->num_buffers >= (chan->capture_queue_depth - 1))
@@ -715,8 +740,8 @@ tegra_channel_queue_setup(struct vb2_queue *vq,
 
 	*nplanes = 1;
 
-	sizes[0] = chan->format.sizeimage;
-	alloc_devs[0] = tegra_channel_get_vi_unit(chan);
+    sizes[0] = chan->format.sizeimage + EMBEDDED_DATA_MAX_SIZE + EMBEDDED_DATA_BUFFER_ZONE_SIZE;
+    alloc_devs[0] = tegra_channel_get_vi_unit(chan);
 
 	if (vi->fops && vi->fops->vi_setup_queue)
 		return vi->fops->vi_setup_queue(chan, nbuffers);
@@ -1250,9 +1275,21 @@ tegra_channel_dv_timings_cap(struct file *file, void *fh,
 
 int tegra_channel_s_ctrl(struct v4l2_ctrl *ctrl)
 {
-	struct tegra_channel *chan = container_of(ctrl->handler,
-				struct tegra_channel, ctrl_handler);
-	int err = 0;
+   struct tegra_channel *chan;
+    int err = 0;
+
+   if(!ctrl){
+       printk(KERN_ERR "NULL Ctrl passed to %s\n",__func__);
+       return -EINVAL;
+   }
+
+   chan =  container_of(ctrl->handler,
+               struct tegra_channel, ctrl_handler);
+
+   if(!chan){
+       printk(KERN_ERR "NULL Chan in %s\n",__func__);
+       return -EINVAL;
+   }
 
 	/* Check device is busy or not, While setting bypass mode*/
 	if (vb2_is_busy(&chan->queue) && (TEGRA_CAMERA_CID_VI_BYPASS_MODE == ctrl->id)) {
@@ -1303,6 +1340,12 @@ int tegra_channel_s_ctrl(struct v4l2_ctrl *ctrl)
 		break;
 	case TEGRA_CAMERA_CID_VI_HEIGHT_ALIGN:
 		chan->height_align = ctrl->val;
+       if(!chan->fmtinfo){
+           printk(KERN_ERR "chan->fmtinfo == NULL in %s\n",__func__);
+           err = -EINVAL;
+           break;
+       }
+
 		tegra_channel_update_format(chan, chan->format.width,
 				chan->format.height,
 				chan->format.pixelformat,
@@ -1310,6 +1353,13 @@ int tegra_channel_s_ctrl(struct v4l2_ctrl *ctrl)
 		break;
 	case TEGRA_CAMERA_CID_VI_SIZE_ALIGN:
 		chan->size_align = size_align_ctrl_qmenu[ctrl->val];
+       if(!chan->fmtinfo){
+           printk(KERN_ERR "chan->fmtinfo == NULL in %s\n",__func__);
+           err = -EINVAL;
+           break;
+       }
+
+
 		tegra_channel_update_format(chan, chan->format.width,
 				chan->format.height,
 				chan->format.pixelformat,
@@ -2075,6 +2125,21 @@ __tegra_channel_try_format(struct tegra_channel *chan,
 	if (ret == -ENOIOCTLCMD)
 		return -ENOTTY;
 
+
+	if(fmt.format.code != vfmt->code){
+		vfmt = tegra_core_get_format_by_code(chan,fmt.format.code,0);
+		pix->pixelformat = vfmt->fourcc;
+
+		if(!vfmt){
+			pix->pixelformat = chan->format.pixelformat;
+			vfmt = tegra_core_get_format_by_fourcc(chan,pix->pixelformat);
+		}
+
+		fmt.which = V4L2_SUBDEV_FORMAT_TRY;
+		fmt.pad = 0;
+		v4l2_fill_mbus_format(&fmt.format,pix,vfmt->code);
+	}
+		
 	v4l2_fill_pix_format(pix, &fmt.format);
 
 	tegra_channel_fmt_align(chan, vfmt,
@@ -2237,6 +2302,28 @@ static long tegra_channel_default_ioctl(struct file *file, void *fh,
 	return ret;
 }
 
+#ifdef CONFIG_VIDEO_ECAM
+/* Implemented vidioc_s_parm and vidioc_g_parm ioctl for v4l2-compliance test */
+static int tegra_channel_s_parm(struct file *file, void *fh,
+               struct v4l2_streamparm *a)
+{
+   struct tegra_channel *chan = video_drvdata(file);
+   struct v4l2_subdev *sd = chan->subdev_on_csi;
+
+   return v4l2_subdev_call(sd, video, s_parm, a);
+}
+
+static int tegra_channel_g_parm(struct file *file, void *fh,
+               struct v4l2_streamparm *a)
+{
+   struct tegra_channel *chan = video_drvdata(file);
+   struct v4l2_subdev *sd = chan->subdev_on_csi;
+
+   return v4l2_subdev_call(sd, video, g_parm, a);
+}
+#endif
+
+
 #ifdef CONFIG_COMPAT
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 4, 0)
 static long tegra_channel_compat_ioctl(struct file *filp,
@@ -2293,6 +2380,12 @@ static const struct v4l2_ioctl_ops tegra_channel_ioctl_ops = {
 	.vidioc_s_input			= tegra_channel_s_input,
 	.vidioc_log_status		= tegra_channel_log_status,
 	.vidioc_default			= tegra_channel_default_ioctl,
+    #ifdef CONFIG_VIDEO_ECAM
+/* Implemented vidioc_s_parm and vidioc_g_parm ioctl for v4l2-compliance test */
+   .vidioc_s_parm                  = tegra_channel_s_parm,
+   .vidioc_g_parm                  = tegra_channel_g_parm,
+#endif
+
 };
 
 static int tegra_channel_close(struct file *fp);

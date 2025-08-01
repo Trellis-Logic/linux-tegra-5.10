@@ -24,6 +24,7 @@
 #include <media/mc_common.h>
 #include "chip_support.h"
 
+
 #define VI_CFG_INTERRUPT_MASK_0				0x8c
 #define VI_CFG_INTERRUPT_STATUS_0			0x98
 
@@ -71,6 +72,12 @@
 #else
 #define NUM_VI_WATCHDOG					2
 #endif
+
+
+#define EMBEDDED_DATA_MAX_SIZE ((8*64*1024))
+#define EMBEDDED_DATA_BUFFER_ZONE_SIZE ((0x100))
+
+
 
 typedef void (*callback)(void *);
 

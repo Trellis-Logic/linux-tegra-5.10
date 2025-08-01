@@ -279,7 +279,7 @@ int cam_s_power(struct v4l2_subdev *sd, int on);
 static void toggle_gpio(unsigned int gpio, int value);
 
 static int mcu_get_fw_version(struct i2c_client *client, unsigned char * fw_version, unsigned char *txt_fw_version);
-unsigned char errorcheck(char *data, unsigned int len);
+static unsigned char errorcheck(char *data, unsigned int len);
 
 static int mcu_list_fmts(struct i2c_client *client, ISP_STREAM_INFO *stream_info, int *frm_fmt_size, struct cam *);
 static int mcu_list_ctrls(struct i2c_client *client,

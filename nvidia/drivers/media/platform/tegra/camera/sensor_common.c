@@ -21,6 +21,16 @@
 #include <linux/of_graph.h>
 #include <linux/string.h>
 
+
+__maybe_unused static const char* nvidia_i2c_buses[] = {
+	"nvidia,tegra194-i2c",
+	"nvidia,tegra186-i2c",
+	"nvidia,tegra234-i2c",
+	"nvidia,tegra210-i2c",
+	"nvidia,tegra210-vii2c",
+	NULL
+};
+
 static int read_property_u32(
 	struct device_node *node, const char *name, u32 *value)
 {
@@ -262,6 +272,15 @@ static int extract_pixel_format(
 		*format = V4L2_PIX_FMT_SGRBG14;
 	else if (strncmp(pixel_t, "rgb_rgb88824", size) == 0)
 		*format = V4L2_PIX_FMT_RGB24;
+	else if(strncmp(pixel_t, "bayer_wdr_pwl_rggb10",size) == 0)
+		*format = V4L2_PIX_FMT_SRGGB10;
+	else if(strncmp(pixel_t, "bayer_wdr_pwl_gbrg10",size) == 0)
+		*format = V4L2_PIX_FMT_SGBRG10;
+    else if (strncmp(pixel_t, "bayer_wdr_pwl_grbg10", size) == 0)
+        *format = V4L2_PIX_FMT_SGRBG10;
+
+	else if(strncmp(pixel_t, "bayer_wdr_pwl_grgb10",size) == 0)
+		*format = V4L2_PIX_FMT_SGRBG10;
 	else if (strncmp(pixel_t, "bayer_wdr_pwl_rggb12", size) == 0)
 		*format = V4L2_PIX_FMT_SRGGB12;
 	else if (strncmp(pixel_t, "bayer_wdr_pwl_gbrg12", size) == 0)
@@ -282,6 +301,15 @@ static int extract_pixel_format(
 		*format = V4L2_PIX_FMT_UYVY;
 	else if (strncmp(pixel_t, "yuv_vyuy16", size) == 0)
 		*format = V4L2_PIX_FMT_VYUY;
+	else if (strncmp(pixel_t, "bayer_gbrg8", size) == 0)
+		*format = V4L2_PIX_FMT_SGBRG8;
+	else if (strncmp(pixel_t, "bayer_rggb8", size) == 0)
+		*format = V4L2_PIX_FMT_SRGGB8;
+	else if (strncmp(pixel_t, "bayer_grbg8", size) == 0)
+		*format = V4L2_PIX_FMT_SGRBG8;
+   else if (strncmp(pixel_t,"raw_y8", size) == 0)
+       *format = V4L2_PIX_FMT_GREY;
+
 	else {
 		pr_err("%s: Need to extend format%s\n", __func__, pixel_t);
 		return -EINVAL;
@@ -588,6 +616,15 @@ static int sensor_common_parse_control_props(
 	else
 		control->interlace_type = value;
 
+#if defined(CONFIG_VIDEO_ECAM_ISP_MULTICAM)
+   err = read_property_u32(node, "max_sync_modes", &value);
+   if (err)
+       control->max_sync_modes = 0;
+   else
+       control->max_sync_modes = value;
+#endif
+
+
 	return 0;
 }
 
@@ -669,9 +706,15 @@ static int sensor_common_init_i2c_device_config(
 		i2c_sensor->mux.mux_addr = value;
 
 		/* move to i2c bus node */
-		parent = of_get_parent(node);
-		of_node_put(node);
-	} else {
+        do {
+           node = of_get_parent(node);
+           if(of_device_compatible_match(node,nvidia_i2c_buses)){
+               parent = node;
+               break;
+           }
+       }while(node != NULL && node != of_root);
+
+      } else {
 		/* move to next parent to check
 		 * if it is a gpio based i2c mux
 		 */
