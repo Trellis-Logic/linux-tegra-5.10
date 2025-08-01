@@ -1,0 +1,26 @@
+/{
+    	/*
+	 * Disable all UARTS other than Debug UART while in UEFI to prevent
+	 * The MCU or other UART traffic from interfering with boot process
+	 */ 
+	//UART_1
+	serial@3100000 {
+		status = "disabled";
+	};
+
+	//UART_2
+	serial@3140000 {
+		status = "disabled";
+	};
+
+	//UART_4
+	serial@3130000 {
+		status = "disabled";
+	};
+
+	//UART_5
+	serial@3110000 {
+		status = "disabled";
+	};
+
+};

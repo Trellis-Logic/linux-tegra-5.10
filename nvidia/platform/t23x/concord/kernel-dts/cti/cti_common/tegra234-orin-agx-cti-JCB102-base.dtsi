@@ -1,0 +1,128 @@
+
+
+/ {
+
+
+	i2c@3180000 {
+		status = "okay";
+		#address-cells = <1>;
+		#size-cells = <0>;
+	
+		ds4520@51 {
+			compatible = "cti,ds4520";
+			reg = <0x51>;
+			status = "okay";
+		};	
+	};
+
+	gpio@2200000 {
+		poc-en {
+			status = "okay";
+			gpios = <TEGRA234_MAIN_GPIO(Q,1) GPIO_ACTIVE_HIGH>;
+			output-high;
+			label = "poc-en";
+		};
+	};
+
+	i2c@31e0000 {
+		tca9548@72 {
+			status = "okay";
+			compatible = "nxp,pca9548";
+			reg = <0x72>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			vcc-supply = <&vdd_1v8_sys>;
+			vcc-pullup-supply = <&battery_reg>;
+			vcc_lp = "vcc";
+			skip_mux_detect = "yes";
+			force_bus_start = <40>;
+
+			i2c@4 {
+				#address-cells = <1>;
+				#size-cells = <0>;
+				reg = <4>;
+				i2c-mux,deselect-on-exit;
+				
+				regulator@2c {
+					compatible = "maxim,max20087";
+					reg = <0x2c>;
+					status = "okay";
+
+					regulator-name = "poc-12v-a";
+					regulator-boot-on;
+					//cti,collect-stats;
+					enable-active-high;
+					in-supply = <&vdd_12v_sys>;
+					vdd-supply = <&vdd_3v3_sys>;
+					enable-gpios = <&tegra_main_gpio TEGRA234_MAIN_GPIO(Q,1) GPIO_ACTIVE_HIGH>;
+					interrupt-parent = <&tegra_main_gpio>;
+					interrupts = <TEGRA234_MAIN_GPIO(AC,3) IRQ_TYPE_LEVEL_LOW>;
+
+					regulators {
+						OUT1 {
+							regulator-name = "CAM_OUT1";
+							regulator-boot-on;
+						};
+						OUT2 {
+							regulator-name = "CAM_OUT2";
+							regulator-boot-on;
+						};
+						OUT3 {
+							regulator-name = "CAM_OUT3";
+							regulator-boot-on;
+						};
+						OUT4 {
+							regulator-name = "CAM_OUT4";
+							regulator-boot-on;
+						};
+					};
+				};
+			};
+			i2c@5 {
+				#address-cells = <1>;
+				#size-cells = <0>;
+				reg = <5>;
+				i2c-mux,deslect-on-exit;
+
+				regulator@2d {
+					compatible = "maxim,max20087";
+					reg = <0x2d>;
+					status = "okay";
+
+					in-supply = <&vdd_12v_sys>;
+					vdd-supply = <&vdd_3v3_sys>;
+
+					regulator-name = "poc-12v-b";
+					regulator-boot-on;
+					//cti,collect-stats;
+					enable-active-high;
+					enable-gpios = <&tegra_main_gpio TEGRA234_MAIN_GPIO(G,5) GPIO_ACTIVE_HIGH>;
+					
+					interrupt-parent = <&tegra_main_gpio>;
+					interrupts = <TEGRA234_MAIN_GPIO(AC,4) IRQ_TYPE_LEVEL_LOW>;
+
+					regulators {
+						OUT1 {
+							regulator-name = "CAM_OUT5";
+							regulator-boot-on;
+						};
+						OUT2 {
+							regulator-name = "CAM_OUT6";
+							regulator-boot-on;
+						};
+						OUT3 {
+							regulator-name = "CAM_OUT7";
+							regulator-boot-on;
+						};
+						OUT4 {
+							regulator-name = "CAM_OUT8";
+							regulator-boot-on;
+						};
+					};
+				};
+			};
+		};
+	};
+
+};
+

@@ -1,0 +1,1320 @@
+/*
+ * Copyright (c) 2022, Connect Tech Inc.  All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms and conditions of the GNU General Public License,
+ * version 2, as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+
+#include "../cti_common/tegra234-orin-agx-cti-JCB102-base.dtsi"
+#include "tegra234-orin-agx-cti-csi.dtsi"
+#include "dt-bindings/clock/tegra234-clock.h"
+//#include "cti_max929x_constants.dtsi"
+
+#define DIR_INVALID 0
+#define DIR_INPUT 1
+#define DIR_INPUT_PASS 2
+#define DIR_OUTPUT_PASS 3
+#define DIR_OUTPUT_HIGH 4
+#define DIR_OUTPUT_LOW 5
+
+#define PULL_NONE 0
+#define PULL_UP_40K 1
+#define PULL_DOWN_40K 2
+#define PULL_UP_1M 3
+#define PULL_DOWN_1M 4
+#define PULL_INVALID 5
+
+#define TEGRA_SINTERFACE "serial_g"
+#define VC_ID "0"
+#define CAM_LANES "4"
+
+#define SERDES_STATE "okay"           
+
+
+#define SERDES_PIX_CLK_HZ "500000000" 
+
+
+#define IMX390_MODE0 \
+		mclk_khz = "24000"; \
+		discontinuous_clk = "no"; \
+		dpcm_enable = "false"; \
+		cil_settletime = "0"; \
+		dynamic_pixel_bit_depth = "12"; \
+		csi_pixel_bit_depth = "12"; \
+		mode_type = "bayer"; \
+		pixel_phase = "rggb"; \
+		active_w = "1920"; \
+		active_h = "1080"; \
+		readout_orientation = "0"; \
+		line_length = "2200"; \
+		inherent_gain = "1"; \
+		pix_clk_hz = "74250000"; \
+		serdes_pix_clk_hz = SERDES_PIX_CLK_HZ; \
+		gain_factor = "10"; \
+		min_gain_val = "0";  \
+		max_gain_val = "300"; \
+		step_gain_val = "3"; \
+		default_gain = "0"; \
+		min_hdr_ratio = "1"; \
+		max_hdr_ratio = "1"; \
+		framerate_factor = "1000000"; \
+		min_framerate = "30000000"; \
+		max_framerate = "30000000"; \
+		step_framerate = "1"; \
+		default_framerate = "30000000"; \
+		exposure_factor = "1000000"; \
+		min_exp_time = "118"; \
+		max_exp_time = "33333"; \
+		step_exp_time = "1"; \
+		default_exp_time = "33333"; \
+		embedded_metadata_height = "0"; \
+
+
+#define PGEN_COLOR_RED		0xff0000
+#define PGEN_COLOR_GREEN 	0x00ff00
+#define PGEN_COLOR_BLUE		0x0000ff
+#define PGEN_COLOR_CYAN		0x00ffff
+#define PGEN_COLOR_MAGENTA	0xff00ff
+#define PGEN_COLOR_YELLOW	0xffff00
+#define PGEN_COLOR_ORANGE	0xff6600
+#define PGEN_COLOR_PURPLE	0x660066
+#define PGEN_COLOR_DARKBLUE	0x000066
+#define PGEN_COLOR_WHITE	0xffffff
+#define PGEN_COLOR_BLACK	0x000000
+
+
+
+
+/ {
+
+	
+    i2c@31e0000 {
+		status = "okay";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		tca9548@72 {
+			status = "okay";
+			compatible = "nxp,pca9548";
+			reg = <0x72>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			vcc-supply = <&vdd_1v8_sys>;
+			vcc-pullup-supply = <&battery_reg>;
+			vcc_lp = "vcc";
+			skip_mux_detect = "yes";
+			force_bus_start = <40>;
+			i2c@0 {
+				status = "okay";
+				reg = <0>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+			
+				cti_max96792@28 {
+					reg = <0x28>;
+					compatible = "cti,max96792";
+					status = "okay";
+					csi-freq = <1500>; //1.5Ghz
+
+					pipe-y-map = <0x2c 0x2c 0x00 0x00 0x01 0x01>;
+					pipe-z-map = <0x2c 0x6c 0x00 0x40 0x01 0x41>;
+					
+					pipe-y-phy-map = <1 1 1>;
+					pipe-z-phy-map = <1 1 1>; 
+
+					pipe-y-src-phy = <0>;
+					pipe-z-src-phy = <1>;
+					
+					pipe-y-src-pipe = <0>;
+					pipe-z-src-pipe = <1>;
+							
+					mfps {
+						gpio@8 { //CAM_A_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <8>;
+							cti,gpio-id = <0x10>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <0>;
+						};
+
+						gpio@9 { //CAM_B_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <9>;
+							cti,gpio-id = <0x11>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <1>;
+						};
+					};
+		
+					cti_serializer_A {
+						model = "max9295";
+						reg = <0x62>;
+						def-addr = <0x62>;
+						status = "okay";
+						pipe-x-filter = <0x2c>;
+						cti,tx-pipe = <0>; //tx on pipe-x
+						cti,i2c-map = <0x1b 0x21>;
+
+				
+						mfps {
+							gpio@0 { //CAM_RESET_A
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x10>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+					cti_serializer_B {
+						model = "max9295";
+						reg = <0x40>;
+						def-addr = <0x62>;
+						status = "okay";
+						cti,i2c-map = <0x1c 0x21>;
+						pipe-y-filter = <0x2c>;
+						cti,tx-pipe = <1>; //tx on pipe-y
+							
+						mfps {
+							gpio@0 { //CAM_RESET_B
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x11>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+				};
+
+				cti_imx390@1b {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1b>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 0 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_g";
+						num_lanes = "4";
+						vc_id = "0";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out0: endpoint {
+								port-index = <6>;
+								bus-width = <4>;
+								vc-id = <0>;
+								remote-endpoint = <&csi_in0>;
+							};
+						};
+					};
+				};
+				cti_imx390@1c {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1c>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 1 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_g";
+						num_lanes = "4";
+						vc_id = "1";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out1: endpoint {
+								port-index = <6>;
+								bus-width = <4>;
+								vc-id = <1>;
+								remote-endpoint = <&csi_in1>;
+							};
+						};
+					};
+				};
+
+			};
+			i2c@1 {
+				status = "okay";
+				reg = <1>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				
+				cti_max96792@28 {
+					reg = <0x28>;
+					compatible = "cti,max96792";
+					status = "okay";
+					csi-freq = <1500>; //1.5Ghz
+
+					pipe-y-map = <0x2c 0x2c 0x00 0x00 0x01 0x01>;
+					pipe-z-map = <0x2c 0x6c 0x00 0x40 0x01 0x41>;
+					
+					pipe-y-phy-map = <1 1 1>;
+					pipe-z-phy-map = <1 1 1>; 
+
+					pipe-y-src-phy = <0>;
+					pipe-z-src-phy = <1>;
+					
+					pipe-y-src-pipe = <0>;
+					pipe-z-src-pipe = <1>;
+							
+					mfps {
+						gpio@8 { //CAM_A_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <8>;
+							cti,gpio-id = <0x10>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <0>;
+						};
+
+						gpio@9 { //CAM_B_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <9>;
+							cti,gpio-id = <0x11>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <1>;
+						};
+					};
+		
+					cti_serializer_A {
+						model = "max9295";
+						reg = <0x62>;
+						def-addr = <0x62>;
+						status = "okay";
+						pipe-x-filter = <0x2c>;
+						cti,tx-pipe = <0>; //tx on pipe-x
+						cti,i2c-map = <0x1b 0x21>;
+
+				
+						mfps {
+							gpio@0 { //CAM_RESET_A
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x10>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+					cti_serializer_B {
+						model = "max9295";
+						reg = <0x40>;
+						def-addr = <0x62>;
+						status = "okay";
+						cti,i2c-map = <0x1c 0x21>;
+						pipe-y-filter = <0x2c>;
+						cti,tx-pipe = <1>; //tx on pipe-y
+							
+						mfps {
+							gpio@0 { //CAM_RESET_B
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x11>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+				};
+
+				cti_imx390@1b {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1b>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 2 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_e";
+						num_lanes = "4";
+						vc_id = "0";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out2: endpoint {
+								port-index = <4>;
+								bus-width = <4>;
+								vc-id = <0>;
+								remote-endpoint = <&csi_in2>;
+							};
+						};
+					};
+				};
+				cti_imx390@1c {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1c>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 3 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_e";
+						num_lanes = "4";
+						vc_id = "1";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out3: endpoint {
+								port-index = <4>;
+								bus-width = <4>;
+								vc-id = <1>;
+								remote-endpoint = <&csi_in3>;
+							};
+						};
+					};
+				};
+
+			};
+			i2c@2 {
+				status = "okay";
+				reg = <2>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				cti_max96792@28 {
+					reg = <0x28>;
+					compatible = "cti,max96792";
+					status = "okay";
+					csi-freq = <1500>; //1.5Ghz
+
+					pipe-y-map = <0x2c 0x2c 0x00 0x00 0x01 0x01>;
+					pipe-z-map = <0x2c 0x6c 0x00 0x40 0x01 0x41>;
+					
+					pipe-y-phy-map = <1 1 1>;
+					pipe-z-phy-map = <1 1 1>; 
+
+					pipe-y-src-phy = <0>;
+					pipe-z-src-phy = <1>;
+					
+					pipe-y-src-pipe = <0>;
+					pipe-z-src-pipe = <1>;
+							
+					mfps {
+						gpio@8 { //CAM_A_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <8>;
+							cti,gpio-id = <0x10>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <0>;
+						};
+
+						gpio@9 { //CAM_B_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <9>;
+							cti,gpio-id = <0x11>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <1>;
+						};
+					};
+		
+					cti_serializer_A {
+						model = "max9295";
+						reg = <0x62>;
+						def-addr = <0x62>;
+						status = "okay";
+						pipe-x-filter = <0x2c>;
+						cti,tx-pipe = <0>; //tx on pipe-x
+						cti,i2c-map = <0x1b 0x21>;
+
+				
+						mfps {
+							gpio@0 { //CAM_RESET_A
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x10>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+					cti_serializer_B {
+						model = "max9295";
+						reg = <0x40>;
+						def-addr = <0x62>;
+						status = "okay";
+						cti,i2c-map = <0x1c 0x21>;
+						pipe-y-filter = <0x2c>;
+						cti,tx-pipe = <1>; //tx on pipe-y
+							
+						mfps {
+							gpio@0 { //CAM_RESET_B
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x11>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+				};
+
+				cti_imx390@1b {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1b>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 4 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_c";
+						num_lanes = "4";
+						vc_id = "0";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out4: endpoint {
+								port-index = <2>;
+								bus-width = <4>;
+								vc-id = <0>;
+								remote-endpoint = <&csi_in4>;
+							};
+						};
+					};
+				};
+				cti_imx390@1c {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1c>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 5 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_c";
+						num_lanes = "4";
+						vc_id = "1";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out5: endpoint {
+								port-index = <2>;
+								bus-width = <4>;
+								vc-id = <1>;
+								remote-endpoint = <&csi_in5>;
+							};
+						};
+					};
+				};
+
+			};
+			i2c@3 {
+				status = "okay";
+				reg = <3>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				cti_max96792@28 {
+					reg = <0x28>;
+					compatible = "cti,max96792";
+					status = "okay";
+					csi-freq = <1500>; //1.5Ghz
+
+					pipe-y-map = <0x2c 0x2c 0x00 0x00 0x01 0x01>;
+					pipe-z-map = <0x2c 0x6c 0x00 0x40 0x01 0x41>;
+					
+					pipe-y-phy-map = <1 1 1>;
+					pipe-z-phy-map = <1 1 1>; 
+
+					pipe-y-src-phy = <0>;
+					pipe-z-src-phy = <1>;
+					
+					pipe-y-src-pipe = <0>;
+					pipe-z-src-pipe = <1>;
+							
+					mfps {
+						gpio@8 { //CAM_A_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <8>;
+							cti,gpio-id = <0x10>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <0>;
+						};
+
+						gpio@9 { //CAM_B_RESET
+							compatible = "cti,mfp-gpio";
+							cti,mfp-num = <9>;
+							cti,gpio-id = <0x11>;
+							cti,direction = <DIR_INPUT_PASS>;
+							cti,pulltype = <PULL_UP_40K>;
+							cti,link = <1>;
+						};
+					};
+		
+					cti_serializer_A {
+						model = "max9295";
+						reg = <0x62>;
+						def-addr = <0x62>;
+						status = "okay";
+						pipe-x-filter = <0x2c>;
+						cti,tx-pipe = <0>; //tx on pipe-x
+						cti,i2c-map = <0x1b 0x21>;
+
+				
+						mfps {
+							gpio@0 { //CAM_RESET_A
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x10>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+					cti_serializer_B {
+						model = "max9295";
+						reg = <0x40>;
+						def-addr = <0x62>;
+						status = "okay";
+						cti,i2c-map = <0x1c 0x21>;
+						pipe-y-filter = <0x2c>;
+						cti,tx-pipe = <1>; //tx on pipe-y
+							
+						mfps {
+							gpio@0 { //CAM_RESET_B
+								compatible = "cti,mfp-gpio";
+								cti,mfp-num = <0>;
+								cti,gpio-id = <0x11>;
+								cti,direction = <DIR_OUTPUT_PASS>;
+								cti,pulltype = <PULL_UP_40K>;
+								cti,push-pull;
+							};
+							rclk@4 {
+								compatible = "cti,mfp-rclk";
+								cti,mfp-num = <4>;
+								cti,rclk-freq = <25000000>; //25 MHZ
+							};
+						};
+					};
+
+				};
+
+				cti_imx390@1b {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1b>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 6 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_a";
+						num_lanes = "4";
+						vc_id = "0";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out6: endpoint {
+								port-index = <0>;
+								bus-width = <4>;
+								vc-id = <0>;
+								remote-endpoint = <&csi_in6>;
+							};
+						};
+					};
+				};
+				cti_imx390@1c {
+					status = "okay";
+					compatible = "cti,cti-imx390";
+					clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,<&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+					clock-names = "extperiph1","pllp_grtba";
+					mclk = "extperiph1";
+					reg = <0x1c>;
+					def-addr = <0x21>;
+					reg_mux = <0>;
+					
+					physical_w = "15.0";
+					physical_h = "12.5";
+					sensor_model = "imx390";
+					post_crop_frame_drop = "0";
+					use_decibel_gain = "true";
+					use_sensor_mode_id = "true";
+
+					reset-gpios = <&tca9575_20 7 GPIO_ACTIVE_HIGH>;
+					
+					mode0 {
+						IMX390_MODE0
+						tegra_sinterface = "serial_a";
+						num_lanes = "4";
+						vc_id = "1";
+					};
+				
+					ports {
+						#address-cells = <1>;
+						#size-cells = <0>;
+						port@0 {
+							reg = <0>;
+							cam_out7: endpoint {
+								port-index = <0>;
+								bus-width = <4>;
+								vc-id = <1>;
+								remote-endpoint = <&csi_in7>;
+							};
+						};
+					};
+				};
+
+			};
+		};
+    };
+
+    i2c@3180000 {
+		status = "okay";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		tca9575_20: pca9575@20 {
+			compatible = "nxp,pca9575";
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <16>;
+			reg = <0x20>;
+			vcc-supply = <&battery_reg>;
+			status = "okay";
+			
+			tca9575_20_outlow {
+				status = "okay";
+				output-low;
+			};
+			tca9575_20_outhigh {
+				status = "okay";
+				gpios = <0 0 1 0 2 0 3 0 4 0 5 0 6 0 7 0>;
+				output-high;
+				label = "RST_A","RST_B","RST_C","RST_D","RST_E","RST_F","RST_G","RST_H";
+			};
+			tca9575_20_input {
+				status = "okay";
+				gpios = <8 0 9 0 10 0 11 0>;
+				input;
+				label = "INT_A","INT_B","INT_C","INT_D";
+			};
+		};
+	};
+
+    tegra-capture-vi {
+		num-channels = <8>;
+		status="okay";
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			port@0 {
+				reg = <0>;
+				status="okay";
+				vi_in0: endpoint {
+					status="okay";
+					port-index = <5>;
+					bus-width = <4>;
+					vc-id = <0>;
+					remote-endpoint = <&csi_out0>;
+				};
+			};
+			port@1 {
+				reg = <1>;
+				status="okay";
+				vi_in1: endpoint {
+					status="okay";
+					port-index = <5>;
+					bus-width = <4>;
+					vc-id = <1>;
+					remote-endpoint = <&csi_out1>;
+				};
+			};
+			port@2 {
+				reg = <2>;
+				status="okay";
+				vi_in2: endpoint {
+					status="okay";
+					port-index = <4>;
+					bus-width = <4>;
+					vc-id = <0>;
+					remote-endpoint = <&csi_out2>;
+				};
+			};
+			port@3 {
+				reg = <3>;
+				status="okay";
+				vi_in3: endpoint {
+					status="okay";
+					port-index = <4>;
+					bus-width = <4>;
+					vc-id = <1>;
+					remote-endpoint = <&csi_out3>;
+				};
+			};
+			port@4 {
+				reg = <4>;
+				status="okay";
+				vi_in4: endpoint {
+					status="okay";
+					port-index = <2>;
+					bus-width = <4>;
+					vc-id = <0>;
+					remote-endpoint = <&csi_out4>;
+				};
+			};
+			port@5 {
+				reg = <5>;
+				status="okay";
+				vi_in5: endpoint {
+					status="okay";
+					port-index = <2>;
+					bus-width = <4>;
+					vc-id = <1>;
+					remote-endpoint = <&csi_out5>;
+				};
+			};
+			port@6 {
+				reg = <6>;
+				status="okay";
+				vi_in6: endpoint {
+					status="okay";
+					port-index = <0>;
+					bus-width = <4>;
+					vc-id = <0>;
+					remote-endpoint = <&csi_out6>;
+				};
+			};
+			port@7 {
+				reg = <7>;
+				status="okay";
+				vi_in7: endpoint {
+					status="okay";
+					port-index = <0>;
+					bus-width = <4>;
+					vc-id = <1>;
+					remote-endpoint = <&csi_out7>;
+				};
+			};
+
+		};
+};
+
+        host1x@13e00000 {
+          status = "okay";
+         nvcsi@15a00000 {
+            num-channels = <8>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status="okay";
+
+            channel@0 {
+                status="okay";
+                reg = <0>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in0: endpoint@0 {
+                            status="okay";
+                            port-index = <6>;
+                            bus-width = <4>;
+							remote-endpoint = <&cam_out0>;
+                            //remote-endpoint = <&cam_out0>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out0: endpoint@1 {
+                            status="okay";
+                            remote-endpoint = <&vi_in0>;
+                        };
+                    };
+                };
+            };
+            channel@1 {
+                status="okay";
+                reg = <1>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in1: endpoint@2 {
+                            status="okay";
+                            port-index = <6>;
+                            bus-width = <4>;
+                            remote-endpoint = <&cam_out1>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out1: endpoint@3 {
+                            status="okay";
+                            remote-endpoint = <&vi_in1>;
+                        };
+                    };
+                };
+            };
+			channel@2 {
+                status="okay";
+                reg = <2>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in2: endpoint@4 {
+                            status="okay";
+                            port-index = <4>;
+                            bus-width = <4>;
+                            remote-endpoint = <&cam_out2>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out2: endpoint@5 {
+                            status="okay";
+                            remote-endpoint = <&vi_in2>;
+                        };
+                    };
+                };
+            };
+            channel@3 {
+                status="okay";
+                reg = <3>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in3: endpoint@6 {
+                            status="okay";
+                            port-index = <4>;
+                            bus-width = <4>;
+                            remote-endpoint = <&cam_out3>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out3: endpoint@7 {
+                            status="okay";
+                            remote-endpoint = <&vi_in3>;
+                        };
+                    };
+                };
+            };
+            channel@4 {
+                status="okay";
+                reg = <4>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in4: endpoint@8 {
+                            status="okay";
+                            port-index = <2>;
+                            bus-width = <4>;
+                            remote-endpoint = <&cam_out4>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out4: endpoint@9 {
+                            status="okay";
+                            remote-endpoint = <&vi_in4>;
+                        };
+                    };
+                };
+            };
+			channel@5 {
+                status="okay";
+                reg = <5>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in5: endpoint@10 {
+                            status="okay";
+                            port-index = <2>;
+                            bus-width = <4>;
+                            remote-endpoint = <&cam_out5>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out5: endpoint@11 {
+                            status="okay";
+                            remote-endpoint = <&vi_in5>;
+                        };
+                    };
+                };
+            };
+			channel@6 {
+                status="okay";
+                reg = <6>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in6: endpoint@12 {
+                            status="okay";
+                            port-index = <0>;
+                            bus-width = <4>;
+                            remote-endpoint = <&cam_out6>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out6: endpoint@13 {
+                            status="okay";
+                            remote-endpoint = <&vi_in6>;
+                        };
+                    };
+                };
+            };
+			channel@7 {
+                status="okay";
+                reg = <7>;
+                ports {
+                    status="okay";
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status="okay";
+                        csi_in7: endpoint@14 {
+                            status="okay";
+                            port-index = <0>;
+                            bus-width = <4>;
+                            remote-endpoint = <&cam_out7>;
+                        };
+                    };
+                    port@1 {
+                        status="okay";
+                        reg = <1>;
+                        csi_out7: endpoint@15 {
+                            status="okay";
+                            remote-endpoint = <&vi_in7>;
+                        };
+                    };
+                };
+            };
+        };
+    };
+
+                        
+    tegra-camera-platform {    
+        num_csi_lanes = <16>;
+        max_lane_speed = <1500000>;
+		min_bits_per_pixel = <10>;
+        vi_peak_byte_per_pixel = <2>;
+        vi_bw_margin_pct = <25>;
+        isp_peak_byte_per_pixel = <5>;
+        isp_bw_margin_pct = <25>;
+		max_pixel_rate = <750000>;	
+		status = "okay";
+
+		modules {
+			status = "okay";
+			module0 {
+				status = "okay";
+				badge = "cti_front_cam";
+				position = "front";
+				orientation = "1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 40-001b";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@0/cti_imx390@1b";
+
+				};
+			};
+			module1 {
+				status = "okay";
+				badge = "cti_rear_cam";
+				position = "rear";
+				orientation ="1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 40-001c";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@0/cti_imx390@1c";
+				};
+			};
+			module2 {
+				status = "okay";
+				badge = "cti_bottomleft_cam";
+				position = "bottomleft";
+				orientation = "1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 41-001b";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@1/cti_imx390@1b";
+
+				};
+			};
+			module3 {
+				status = "okay";
+				badge = "cti_bottomright_cam";
+				position = "bottomright";
+				orientation ="1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 41-001c";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@1/cti_imx390@1c";
+				};
+			};
+			module4 {
+				status = "okay";
+				badge = "cti_topleft_cam";
+				position = "topleft";
+				orientation = "1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 42-001b";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@2/cti_imx390@1b";
+
+				};
+			};
+			module5 {
+				status = "okay";
+				badge = "cti_topright_cam";
+				position = "topright";
+				orientation ="1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 42-001c";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@2/cti_imx390@1c";
+				};
+			};
+			module6 {
+				status = "okay";
+				badge = "cti_centerleft_cam";
+				position = "centerleft";
+				orientation = "1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 43-001b";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@3/cti_imx390@1b";
+
+				};
+			};
+			module7 {
+				status = "okay";
+				badge = "cti_centerright_cam";
+				position = "centerright";
+				orientation ="1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx390 43-001c";
+					proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9548@72/i2c@3/cti_imx390@1c";
+				};
+			};
+        };
+    };
+};

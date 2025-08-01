@@ -1,0 +1,377 @@
+/*
+ * Copyright (c) 2024, Connect Tech Inc.  All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms and conditions of the GNU General Public License,
+ * version 2, as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include "dt-bindings/clock/tegra234-clock.h"
+
+
+#define TRIGGER_SEL TEGRA234_MAIN_GPIO(I,0) //CAM0_RST
+
+#define CAM0_PWDN   TEGRA234_MAIN_GPIO(H, 6)
+// trig     -   GPIO3 PR.00     -   MFP7
+// reset    -   GPIO3 PQ.05     -   MFP8
+// boot     -   GPIO3 PCC.03    -   MFP9
+// int      -   GPIO3 PCC.01    -   MFP10
+#define DESER_RESET TEGRA234_MAIN_GPIO(Q, 5)
+#define DESER_BOOT  TEGRA234_AON_GPIO(CC, 3)
+
+#define CAM_LANES 4
+#define CAM_LANES_STRING "4" 
+#define SERDES_PIX_CLK_HZ "480000000" 
+
+#define SENSOR_COMMON   compatible = "sony,li-imx568"; \
+                        physical_w = "15.0"; \
+                        physical_h = "12.5"; \
+                        sensor_model = "imx568"; \
+                        post_crop_frame_drop = "0"; \
+                        use_decibel_gain = "true"; \
+                        use_sensor_mode_id = "true"; \
+                        def-addr = <0x3d>; \
+                        clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>, \
+                                    <&bpmp_clks TEGRA234_CLK_PLLP_OUT0>; \
+                        clock-names = "extperiph1", "pllp_grtba"; \
+                        mclk = "extperiph1";
+                        
+                        
+#define TEGRA_SINTERFACE "serial_a"
+#define LOCAL_VC_ID "0"            
+#define LANE_POLARITY "6"        			
+
+#define IMX568_MODE0 mode0 { \
+        mclk_khz = "37125"; \
+        num_lanes = CAM_LANES_STRING; \
+        tegra_sinterface = TEGRA_SINTERFACE; \
+        lane_polarity = LANE_POLARITY; \
+        discontinuous_clk = "no"; \
+        vc_id = LOCAL_VC_ID; \
+        dpcm_enable = "false"; \
+        cil_settletime = "0"; \
+        dynamic_pixel_bit_depth = "12"; \
+        csi_pixel_bit_depth = "12"; \
+        mode_type = "bayer"; \
+        pixel_phase = "rggb"; \
+        active_w = "2472"; \
+        active_h = "2064"; \
+        readout_orientation = "0"; \
+        line_length = "4876"; \
+        inherent_gain = "1"; \
+        pix_clk_hz = "200000000"; \
+        serdes_pix_clk_hz = SERDES_PIX_CLK_HZ; \
+        gain_factor = "10"; \
+        min_gain_val = "1"; \
+        max_gain_val = "480"; \
+        step_gain_val = "1"; \
+        default_gain = "1"; \
+        min_hdr_ratio = "1"; \
+        max_hdr_ratio = "1"; \
+        framerate_factor = "1000000"; \
+        min_framerate = "20000000"; \
+        max_framerate = "20000000"; \
+        step_framerate = "1"; \
+        default_framerate = "20000000"; \
+        exposure_factor = "1000000"; \
+        min_exp_time = "44"; \
+        max_exp_time = "50000"; \
+        step_exp_time = "1"; \
+        default_exp_time = "3333"; \
+        embedded_metadata_height = "0"; \
+        };
+
+/ {
+
+    tegra-capture-vi {
+        status = "okay";
+        num-channels = <2>;
+        ports {
+		    #address-cells = <1>;
+		    #size-cells = <0>;
+		    status = "okay";
+	        port@0 {
+		    	reg = <0>;
+	            status = "okay";
+	            vi_in0: endpoint {
+		    	    vc-id = <0>;
+	                port-index = <0>;
+	                status = "okay";
+	                bus-width = <CAM_LANES>;
+		    	    remote-endpoint = <&csi_out0>;
+	            };
+	        };
+		    port@1 {
+		    	status = "okay";
+		    	reg = <1>;
+		    	vi_in1: endpoint {
+		    		vc-id = <1>;
+		    		port-index = <2>;
+		    		status = "okay";
+		    		bus-width = <CAM_LANES>;
+		    		remote-endpoint = <&csi_out1>;
+		    	};
+	        };
+	    };
+    };
+
+    host1x@13e00000 {
+        nvcsi@15a00000 {
+		    num-channels = <2>;
+		    #address-cells = <1>;
+		    #size-cells = <0>;
+			status = "okay";
+			channel@0 {
+				status = "okay";
+				reg = <0>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					port@0 {
+					status = "okay";
+					reg = <0>;
+						csi_in0: endpoint@0 {
+				 			status = "okay";
+				 			port-index = <0>;
+				 			vc-id = <0>;
+				 			bus-width = <CAM_LANES>;
+				 			remote-endpoint = <&cam_out0>;
+			 			};
+					};
+					port@1 {
+						status = "okay";
+						reg = <1>;
+	                    csi_out0: endpoint@1 {
+	        	            status = "okay";
+				    		port-index = <0>;
+				    		vc-id = <0>;
+				    		bus-width = <CAM_LANES>;
+				    		remote-endpoint = <&vi_in0>;
+	                    };
+	                };
+	            };
+	        };
+			channel@1 {
+				status = "okay";
+				reg = <1>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					port@0 {
+						reg = <0>;
+						status = "okay";
+						csi_in1: endpoint@2 {
+							status = "okay";
+							port-index = <2>;
+							vc-id = <1>;
+							bus-width = <CAM_LANES>;
+							remote-endpoint = <&cam_out1>;
+						};
+					};
+					port@1 {
+						status = "okay";
+						reg = <1>;
+	                    csi_out1: endpoint@3 {
+	            	        status = "okay";
+				    		port-index = <2>;
+				    		vc-id = <1>;
+				    		bus-width = <CAM_LANES>;
+				    		remote-endpoint = <&vi_in1>;
+	                    };
+	                };
+	            };
+	        };
+	    };
+    };
+
+    gpio@2200000 {
+        status = "okay";
+        camera-control-output-low {
+            gpio-hog;
+            output-low;
+            gpios = <CAM0_PWDN 0 DESER_RESET 0>;
+            labels = "cam0-pwdn", "deser-reset";
+            status = "okay";
+        };
+    };
+
+    gpio@c2f0000 {
+        status = "okay";
+        camera-control-output-low-aon {
+            gpio-hog;
+            output-low;
+            gpios = <DESER_BOOT 0>;
+            label = "deser-boot";
+            status = "okay";
+        };
+    };
+
+    i2c@3180000 {
+		status = "okay";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+        dsera: li_max9296@48 {
+            compatible = "li,li_max9296";
+            reg = <0x48>;
+            csi-mode = "2x4";
+            max-src = <2>;
+            status = "okay";
+            reset-gpios = <&tegra_main_gpio DESER_RESET GPIO_ACTIVE_HIGH>;
+        };
+        ser_prima: li_max9295_prim@62 {
+            compatible = "li,li_max9295";
+            reg = <0x62>;
+            is-prim-ser;
+            status = "okay";
+        };
+        ser_a0: li_max9295_a@40 {
+            compatible = "li,li_max9295";
+            reg = <0x40>;
+            nvidia,gmsl-dser-device = <&dsera>;
+            status = "okay";
+        };
+
+        ser_b0: li_max9295_b@60 {
+            compatible = "li,li_max9295";
+            reg = <0x60>;
+            nvidia,gmsl-dser-device = <&dsera>;
+            status = "okay";
+        };
+
+		imx568_a@1b {
+            SENSOR_COMMON
+			reg = <0x1b>;
+            devnode = "video0";
+			status = "okay";
+	        reg_mux = <0>;
+            nvidia,gmsl-ser-device = <&ser_a0>;
+            nvidia,gmsl-dser-device = <&dsera>;
+
+				IMX568_MODE0
+		
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+				port@0{
+					reg = <0>;
+					cam_out0: endpoint {
+						vc-id = <0>;
+						port-index = <2>;
+						bus-width = <CAM_LANES>;
+						remote-endpoint = <&csi_in0>;
+		
+					};
+				};
+			};
+            gmsl-link {
+                src-csi-port = "b";
+                dst-csi-port = "a";
+                serdes-csi-link = "a";
+                csi-mode = "1x4";
+                st-vc = <0>;
+                vc-id = <0>;
+                num-lanes = <CAM_LANES>;
+                streams = "ued-u1","raw12";
+
+            };
+
+		};
+		
+		imx568_b@1c {
+            SENSOR_COMMON
+    		reg = <0x1c>;
+	        devnode = "video1";
+			status = "okay";
+            reg_mux = <0>;
+            nvidia,gmsl-ser-device = <&ser_b0>;
+            nvidia,gmsl-dser-device = <&dsera>;
+
+#undef TEGRA_SINTERFACE
+#undef LANE_POLARITY
+#undef LOCAL_VC_ID
+#define TEGRA_SINTERFACE "serial_c"
+#define LANE_POLARITY "0"
+#define LOCAL_VC_ID "1"
+            IMX568_MODE0
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+				port@0{
+					reg = <0>;
+					cam_out1: endpoint {
+						vc-id = <1>;
+						port-index = <2>;
+						bus-width = <CAM_LANES>;
+						remote-endpoint = <&csi_in1>;
+		
+					};
+				};
+			};
+            gmsl-link {
+                src-csi-port = "b";
+                dst-csi-port = "b";
+                serdes-csi-link = "b";
+                csi-mode = "1x4";
+                st-vc = <0>;
+                vc-id = <1>;
+                num-lanes = <CAM_LANES>;
+                streams = "ued-u1","raw12";
+
+            };
+
+		};
+
+
+    };
+
+    tegra-camera-platform {
+        num_csi_lanes = <8>;
+        max_lane_speed = <4000000>;
+        min_bits_per_pixel = <10>;
+        vi_peak_byte_per_pixel = <2>;
+        vi_bw_margin_pct = <25>;
+        isp_peak_byte_per_pixel = <5>;
+        isp_bw_margin_pct = <25>;
+		compatible = "nvidia, tegra-camera-platform";
+		status = "okay";
+        
+		modules {
+			status = "okay";
+			module0 {
+				status = "okay";
+				badge = "imx568_bottomleft";
+				position = "bottomleft";
+				orientation = "1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx568 2-001b";
+					proc-device-tree = "/proc/device-tree/i2c@3180000/imx568_a@1b";
+				};
+				
+			};
+			module1 {
+				status = "okay";
+				badge = "imx568_bottomright";
+				position = "bottomright";
+				orientation = "1";
+				drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx568 2-001c";
+					proc-device-tree = "/proc/device-tree/i2c@3180000/imx568_b@1c";
+				};
+			};
+        };
+    };
+};

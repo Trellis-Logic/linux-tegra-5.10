@@ -1,0 +1,447 @@
+/*
+ * Copyright (c) 2023, Connect Tech Inc.  All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms and conditions of the GNU General Public License,
+ * version 2, as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include "tegra234-orin-agx-cti-base.dtsi"
+
+/{
+    nvidia,dtsfilename = "tegra234-orin-agx-cti-AGX206.dts";
+    model = "CTI Anvil RX + Orin AGX";
+    
+	aliases {
+		/delete-property/ rtc0;
+		/delete-property/ rtc1;
+		rtc0 = &tegra_rtc;
+		rtc1 = &rtc_rv3028;
+		rtc2 = &vrs_rtc;
+		
+	};
+
+	//I2C7
+    i2c@31c0000{
+        status = "okay";
+        //Dual Role Port USB Controller
+        ptn5150@1d{
+            reg = <0x1d>;
+            compatible = "cti,ptn5150";
+            status = "okay";
+            interrupt-parent = <&tegra_main_gpio>;
+            interrupts = <TEGRA234_MAIN_GPIO(Y, 4) IRQ_TYPE_LEVEL_LOW>;
+
+            connector@0 {
+                compatible = "usb-c-connector";
+                label = "USB-C";
+                data-role = "dual";
+
+                //Supported Advertised Current Modes: "default" (900mA), "1.5A", "3.0A"
+                power-opmode = "3.0A";
+                port {
+                    ptn5150_typec0_ep: endpoint {
+                        remote-endpoint = <&usb_role_switch0>;
+                    };
+                };
+            };
+			
+        };
+
+        //Host Port USB Controller
+        ptn5150@3d{
+            reg = <0x3d>;
+            compatible = "cti,ptn5150";
+            status = "okay";
+
+            connector@0 {
+                compatible = "usb-c-connector";
+                label = "USB-C";
+                data-role = "host";
+                power-opmode = "3.0A";
+            };
+        };
+		rtc_rv3028: rv3028@52 {
+			compatible = "microcrystal,rv3028";
+			reg = <0x52>;
+			status = "okay";
+			interrupt-parent = <&tegra_aon_gpio>;
+			interrupts = <TEGRA234_AON_GPIO(BB,0) IRQ_TYPE_LEVEL_LOW>;
+			backup-switchover-mode = <1>;
+			enable-trickle-charge;
+		};
+    };
+
+	rtc@c2a0000 {
+		status = "disabled";
+	};
+
+	bpmp {
+		i2c {
+			vrs@3c {
+				rtc {
+					status = "disabled";
+				};
+			};
+		};
+	};
+
+	i2c@c250000 {
+
+		ds4520@50 {
+			compatible = "cti,ds4520";
+			reg = <0x50>;
+			status = "okay";
+		};
+
+		ds4520@51 {
+			compatible = "cti,ds4520";
+			reg = <0x51>;
+			status = "okay";
+		};
+
+		ds4520@52 {
+			compatible = "cti,ds4520";
+			reg = <0x52>;
+			status = "okay";
+		};
+	};
+
+    //MBGE0
+    ethernet@6810000 {
+        status = "okay";
+		/delete-property/ nvidia,phy-reset-gpio;
+		mdio {
+			ethernet_phy@0 {
+				interrupts = <TEGRA234_MAIN_GPIO(K,6) IRQ_TYPE_LEVEL_LOW>;
+			};
+		};
+    };
+
+    //MBGE1
+    ethernet@6910000 {
+        status = "okay";
+		
+		/delete-property/ nvidia,phy-reset-gpio;
+
+    };
+
+    //1G
+    ethernet@2310000 {
+        status = "disabled";
+    };
+
+    //PWM8 (PWM01)
+    pwm@32f0000 {
+        status = "okay";
+    };
+
+    //PWM1 (PWM02)
+    pwm@3280000 {
+        status = "okay";
+    };
+
+    //PWM5 (PWM03)
+    pwm@32c0000 {
+        status = "okay";
+    };
+
+    //UART_1
+    serial@3100000 {
+        status = "okay";
+    };
+
+    //UART_2
+    serial@3140000{
+        status = "okay";
+		nvidia,enable-modem-interrupt;
+		bluetooth {
+			compatible = "infineon,cyw55572-bt";
+			bcm,requires-autobaud-mode;
+			max-speed = <921600>;
+			status = "okay";
+			//shutdown-gpios = <&tegra_main_gpio TEGRA234_MAIN_GPIO(G,3) GPIO_ACTIVE_HIGH>;
+
+		};
+    };
+
+    //UART_4
+    serial@3130000 {
+        status = "okay";
+    };
+
+    //UART_5
+    serial@3110000 {
+        status = "okay";
+		
+    };
+
+    //CAN0
+    mttcan@c310000 {
+        status = "okay";
+    };
+
+    //CAN1
+    mttcan@c320000 {
+        status = "okay";
+    };
+
+	gpio@2200000 {
+		status = "okay";
+		disables-output-high {
+			status = "okay";
+			gpio-hog;
+			gpios = <TEGRA234_MAIN_GPIO(AC,5) GPIO_ACTIVE_HIGH>;
+			output-high;
+			label = "wifi-disable";
+		};
+		disables-output-low {
+			status = "okay";
+			gpios = <TEGRA234_MAIN_GPIO(G,3) GPIO_ACTIVE_HIGH>;
+			output-low;
+			label = "bt-disable";
+		};
+	};
+
+    //SPI_1
+    spi@3210000 {
+        status = "okay";
+        spi@0 { /* chip select 0 */
+            compatible = "tegra-spidev";
+            reg = <0x0>;
+            spi-max-frequency = <50000000>;
+            controller-data {
+                nvidia,enable-hw-based-cs;
+                nvidia,rx-clk-tap-delay = <0x10>;
+                nvidia,tx-clk-tap-delay = <0x0>;
+            };
+        };
+    };
+
+    //SPI_2
+    spi@c260000 {
+        status = "okay";
+        spi@0 { /* chip select 0 */
+            compatible = "tegra-spidev";
+            reg = <0x0>;
+            spi-max-frequency = <50000000>;
+            controller-data {
+                nvidia,enable-hw-based-cs;
+                nvidia,rx-clk-tap-delay = <0x10>;
+                nvidia,tx-clk-tap-delay = <0x0>;
+            };
+        };
+    };
+	//SPI_3
+	spi@3230000 {
+		status = "okay";
+		cs-gpios = <&tegra_main_gpio TEGRA234_MAIN_GPIO(Y,3) GPIO_ACTIVE_LOW>;
+
+		/delete-node/ spi@0;
+		
+
+		/*slb9672@0{
+			status = "okay";
+			compatible = "infineon,slb9670";
+			reg = <0>;
+			spi-max-frequency = <32000000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			//interrupt-parent = <&tegra_aon_gpio>;
+			//interrupts = <TEGRA234_AON_GPIO(BB,1) IRQ_TYPE_LEVEL_LOW>;
+
+			controller-data {
+				nvidia,enable-hw-based-cs;
+				nvidia,rx-clk-tap-delay = <31>;
+				nvidia,tx-clk-tap-delay = <0>;
+				//nvidia,default-chipselect;
+			};
+		};*/
+
+		tpm@0 {
+			status = "okay";
+			compatible = "infineon,slb9670";
+			reg = <0>;
+			spi-max-frequency = <32000000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			controller-data {
+				nvidia,rx-clk-tap-delay = <31>;
+				nvidia,tx-clk-tap-delay = <0>;
+				nvidia,default-chipselect;
+			};			
+		};
+
+		
+
+		
+	};
+
+    xusb_padctl@3520000 {
+        status = "okay";
+        pads {
+            usb2 {
+                lanes {
+                    usb2-0 {
+                        status = "okay";
+                    };
+                    usb2-1 {
+                        status = "okay";
+                    };
+                    usb2-2 {
+                        status = "okay";
+                    };
+                    usb2-3 {
+                        status = "okay";
+                    };
+                };
+            };
+            usb3 {
+                lanes {
+                    usb3-0 {
+                        status = "disabled";
+                    };
+                    usb3-1 {
+                        status = "okay";
+                    };
+                    usb3-2 {
+                        status = "okay";
+                    };
+					usb3-3 {
+						status = "disabled";
+					};
+                };
+            };
+        };
+        ports {
+
+            usb2-0 {
+                mode = "otg";
+                usb-role-switch;
+                status = "okay";
+                port {
+                    usb_role_switch0: endpoint {
+                        remote-endpoint = <&ptn5150_typec0_ep>;
+                    };
+                };
+            };
+
+            usb2-1 {
+                mode = "host";
+                status = "okay";
+            };
+            usb2-2 {
+                mode = "host";
+                status = "okay";
+            };
+            usb2-3 {
+                mode = "host";
+                status = "okay";
+            };
+
+            usb3-0 {
+                //nvidia,usb2-companion = <1>;
+                status = "disabled";
+            };
+            usb3-1 {
+                nvidia,usb2-companion = <0>;
+                status = "okay";
+            };
+            usb3-2 {
+                nvidia,usb2-companion = <3>;
+                status = "okay";
+            };
+			usb3-3 {
+				status = "disabled";
+			};
+        };
+    };
+
+    xudc@3550000 {
+        status = "okay";
+        phys =  <&{/xusb_padctl@3520000/pads/usb2/lanes/usb2-0}>,
+                <&{/xusb_padctl@3520000/pads/usb3/lanes/usb3-1}>;
+        phy-names = "usb2-0", "usb3-1";
+    };
+
+    xhci@3610000 {
+        status = "okay";
+        phys =  <&{/xusb_padctl@3520000/pads/usb2/lanes/usb2-0}>,
+                <&{/xusb_padctl@3520000/pads/usb2/lanes/usb2-1}>,
+                <&{/xusb_padctl@3520000/pads/usb2/lanes/usb2-2}>,
+                <&{/xusb_padctl@3520000/pads/usb2/lanes/usb2-3}>,
+                <&{/xusb_padctl@3520000/pads/usb3/lanes/usb3-1}>,
+                <&{/xusb_padctl@3520000/pads/usb3/lanes/usb3-2}>;
+        phy-names = "usb2-0", "usb2-1", "usb2-2", "usb2-3", "usb3-1", "usb3-2";
+    };
+
+
+	pcie@14180000 {
+		status = "okay";
+		num-lanes = <1>;
+		phys = <&p2u_hsio_0>;
+		phy-names = "p2u-0";
+	};
+
+    //PCIe C1
+    pcie@14100000 {
+        status = "okay";
+        num-lanes = <1>;
+        phys = <&p2u_hsio_3>;
+        phy-names = "p2u-0";
+    };
+
+    //PCIe C4
+    pcie@14160000 {
+        status = "okay";
+        num-lanes = <4>;
+        phys = <&p2u_hsio_4>, <&p2u_hsio_5>, <&p2u_hsio_6>, <&p2u_hsio_7>;
+        phy-names = "p2u-0", "p2u-1", "p2u-2", "p2u-3";
+    };
+
+    //PCIe C5
+    pcie@141a0000 {
+        status = "okay";
+        num-lanes = <4>;
+        phys = <&p2u_nvhs_0>, <&p2u_nvhs_1>, <&p2u_nvhs_2>, <&p2u_nvhs_3>;
+        phy-names = "p2u-0", "p2u-1", "p2u-2", "p2u-3";
+    };
+
+    pcie_ep@141a0000 {
+        status = "disabled";
+        num-lanes = <4>;
+        phys = <&p2u_nvhs_0>, <&p2u_nvhs_1>, <&p2u_nvhs_2>, <&p2u_nvhs_3>;
+        phy-names = "p2u-0", "p2u-1", "p2u-2", "p2u-3";
+
+        reset-gpios = <&tegra_main_gpio TEGRA234_MAIN_GPIO(AF, 1) GPIO_ACTIVE_LOW>;
+
+        nvidia,refclk-select-gpios = <&tegra_aon_gpio TEGRA234_AON_GPIO(AA, 4) GPIO_ACTIVE_HIGH>;
+    };
+
+    //PCIe C6
+    pcie@141c0000{
+        status = "okay";
+        num-lanes = <4>;
+        phys = <&p2u_nvhs_4>, <&p2u_nvhs_5>, <&p2u_nvhs_6>, <&p2u_nvhs_7>;
+        phy-names = "p2u-0", "p2u-1", "p2u-2", "p2u-3";
+    };
+
+    //PCIe C7
+    pcie@141e0000 {
+        status = "okay";
+        num-lanes = <4>;
+        phys = <&p2u_gbe_0>,<&p2u_gbe_1>,<&p2u_gbe_2>,<&p2u_gbe_3>;
+        phy-names = "p2u-0","p2u-1","p2u-2","p2u-3";
+    };
+
+};
+

@@ -1,0 +1,577 @@
+#include "dt-bindings/gpio/tegra234-gpio.h"
+
+#include "tegra234-orin-nx-cti-rpi-imx219-modes-header.dtsi"
+
+#define CAMERA_I2C_MUX_BUS(x) (0x1E + x)
+
+#define MIPI_SW_SEL_1   TEGRA234_AON_GPIO(CC,1)
+#define MIPI_SW_SEL_2   TEGRA234_MAIN_GPIO(Q,5)
+
+#define CAM1_PWR_EN_0   TEGRA234_MAIN_GPIO(H,6)
+#define CAM0_PWR_EN_0   TEGRA234_MAIN_GPIO(AC,0)
+#define CAM3_PWR_EN_0   TEGRA234_AON_GPIO(CC,3)
+#define CAM2_PWR_EN_0   TEGRA234_AON_GPIO(CC,2)
+
+#define VI_CSI_PORT_INDEX0 <0>
+#define VI_CSI_PORT_INDEX1 <1>
+#define VI_CSI_PORT_INDEX2 <2>
+#define VI_CSI_PORT_INDEX3 <3>
+
+#define BUS_WIDTH_INDEX0 <2>
+#define BUS_WIDTH_INDEX1 <2>
+#define BUS_WIDTH_INDEX2 <2>
+#define BUS_WIDTH_INDEX3 <2>
+
+/ {
+	//MAIN
+	gpio@2200000 {
+		status = "okay";
+		camera-control-low {
+			gpio-hog;
+			output-low;
+			//gpios = <MIPI_SW_SEL_2 0>;
+			//label = "mipi_sw_sel_1";
+			status = "okay";
+		};
+		camera-control-high {
+			gpio-hog;
+			output-high;
+			//one mipi sel gpio is on the main gpio, the other AON
+			gpios = <MIPI_SW_SEL_2 0 CAM0_PWR_EN_0 0 CAM1_PWR_EN_0 0>; //these are implemented in the main gpio controller
+			label = "mipi_sw_sel_1","cam0_pwr_en","cam1_pwr_en";
+			status = "okay";
+		};
+	};
+
+	//AON
+	gpio@c2f0000 {
+		status = "okay";
+		camera-control-low-aon {
+			gpio-hog;
+			output-low;
+			//gpios = <MIPI_SW_SEL_1 0>;
+			//label = "mipi_sw_sel_0";
+			status = "okay";
+		};
+		camera-control-high-aon {
+			gpio-hog;
+			output-high;
+			gpios = <MIPI_SW_SEL_1 0 CAM2_PWR_EN_0 0 CAM3_PWR_EN_0 0>;
+			label = "mipi_sw_sel_0","cam2_pwr_en","cam3_pwr_en";
+			status = "okay";
+		};
+	};
+
+	i2c@3180000 {
+
+		tca9548@70 {
+			compatible = "nxp,pca9548";
+			reg = <0x70>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			skip_mux_detect = "yes";
+			vcc-supply = <&vdd_3v3_sys>;
+			force_bus_start = <CAMERA_I2C_MUX_BUS(0)>;
+			status = "okay";
+			
+			i2c@0 {
+				reg = <0>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "okay";
+
+				rbpcv2_imx219_a@10 {
+                    status = "okay";
+                    reg = <0x10>;
+                    compatible = "sony,imx219";
+                    sensor_model = "imx219";
+                    reset-gpios = <&tegra_main_gpio CAM0_PWR_EN_0 GPIO_ACTIVE_HIGH>;
+                    devnode = "video0";
+                    SENSOR_COMMON
+#define TEGRA_SINTERFACE "serial_a"
+#define LANE_POLARITY "6"
+                       
+                    mode0{                        
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE0
+                    };
+                    mode1{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE1
+                    };
+                
+                    mode2{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE2
+                    };
+                    mode3{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE3
+                    };
+                    mode4{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE4
+                    };
+                    ports {
+                        #address-cells = <0x01>;
+                        #size-cells = <0x00>;
+
+                        port@0 {
+                            reg = <0>;
+
+                            cam_out0: endpoint {
+                                status = "okay";
+                                port-index = <0>;
+                                bus-width = <2>;
+                                remote-endpoint = <&csi_in0>;
+                            };
+                        };
+                    };
+                            
+                };
+			};
+			i2c@1 {
+				reg = <1>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "okay";
+				rbpcv2_imx219_b@10 {
+                    status = "okay";
+                    reg = <0x10>;
+                    compatible = "sony,imx219";
+                    sensor_model = "imx219";
+                    reset-gpios = <&tegra_main_gpio CAM1_PWR_EN_0 GPIO_ACTIVE_HIGH>;
+                    devnode = "video1";
+                    SENSOR_COMMON
+#undef TEGRA_SINTERFACE
+#define TEGRA_SINTERFACE "serial_b"
+                    
+                    mode0{                        
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE0
+                    };
+                    mode1{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE1
+                    };
+                
+                    mode2{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE2
+                    };
+                    mode3{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE3
+                    };
+                    mode4{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE4
+                    };
+                        
+                    ports {
+                        #address-cells = <0x01>;
+                        #size-cells = <0x00>;
+
+                        port@0 {
+                            reg = <0>;
+
+                            cam_out1: endpoint {
+                                status = "okay";
+                                port-index = <1>;
+                                bus-width = <2>;
+                                remote-endpoint = <&csi_in1>;
+                            };
+                        };
+                    };
+                };
+			};	
+			i2c@2 {
+				reg = <2>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "okay";
+				rbpcv2_imx219_c@10 {
+                    status = "okay";
+                    reg = <0x10>;
+                    compatible = "sony,imx219";
+                    sensor_model = "imx219";
+                    reset-gpios = <&tegra_aon_gpio CAM2_PWR_EN_0 GPIO_ACTIVE_HIGH>;
+                    devnode = "video2";
+                    SENSOR_COMMON
+#undef LANE_POLARITY
+#define LANE_POLARITY "0"
+#undef TEGRA_SINTERFACE
+#define TEGRA_SINTERFACE "serial_c"
+                    
+                    mode0{                        
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE0
+                    };
+                    mode1{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE1
+                    };
+                
+                    mode2{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE2
+                    };
+                    mode3{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE3
+                    };
+                    mode4{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE4
+                    };
+                        
+                    ports {
+                        #address-cells = <0x01>;
+                        #size-cells = <0x00>;
+
+                        port@0 {
+                            reg = <0>;
+
+                            cam_out2: endpoint {
+                                status = "okay";
+                                port-index = <2>;
+                                bus-width = <2>;
+                                remote-endpoint = <&csi_in2>;
+                            };
+                        };
+                    };
+                };
+			};
+			i2c@3 {
+				reg = <3>;
+				i2c-mux,deselect-on-exit;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "okay";
+				rbpcv2_imx219_d@10 {
+                    status = "okay";
+                    reg = <0x10>;
+                    compatible = "sony,imx219";
+                    sensor_model = "imx219";
+                    reset-gpios = <&tegra_aon_gpio CAM3_PWR_EN_0 GPIO_ACTIVE_HIGH>;
+                    devnode = "video3";
+                    SENSOR_COMMON
+#undef TEGRA_SINTERFACE
+#define TEGRA_SINTERFACE "serial_d"
+                    
+                    mode0{                        
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE0
+                    };
+                    mode1{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE1
+                    };
+                
+                    mode2{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE2
+                    };
+                    mode3{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE3
+                    };
+                    mode4{
+                        tegra_sinterface = TEGRA_SINTERFACE;
+						num_lanes = "2";
+						lane_polarity = LANE_POLARITY;
+                        SENSOR_MODE4
+                    };
+                        
+                    ports {
+                        #address-cells = <0x01>;
+                        #size-cells = <0x00>;
+
+                        port@0 {
+                            reg = <0>;
+
+                            cam_out3: endpoint {
+                                status = "okay";
+                                port-index = <3>;
+                                bus-width = <2>;
+                                remote-endpoint = <&csi_in3>;
+                            };
+                        };
+                    };
+                };
+			};
+		};
+	};
+
+	tegra-capture-vi {
+		num-channels = <4>;
+		status = "okay";
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			port@0 {
+				status = "okay";
+				reg = <0>;
+				vi_in0: endpoint {
+					status = "okay";
+					vc-id = <0>;
+					port-index = VI_CSI_PORT_INDEX0;
+					bus-width = BUS_WIDTH_INDEX0;
+					remote-endpoint = <&csi_out0>;
+				};
+			};
+			port@1 {
+				status = "okay";
+				reg = <1>;
+				vi_in1: endpoint {
+					status = "okay";
+					vc-id = <0>;
+					port-index = VI_CSI_PORT_INDEX1;
+					bus-width = BUS_WIDTH_INDEX1;
+					remote-endpoint = <&csi_out1>;
+				};
+			};
+			port@2 {
+				status = "okay";
+				reg = <2>;
+				vi_in2: endpoint {
+					status = "okay";
+					vc-id = <0>;
+					port-index = VI_CSI_PORT_INDEX2;
+					bus-width = BUS_WIDTH_INDEX2;
+					remote-endpoint = <&csi_out2>;
+				};
+			};
+			port@3 {
+				status = "okay";
+				reg = <3>;
+				vi_in3: endpoint {
+					status = "okay";
+					vc-id = <0>;
+					port-index = VI_CSI_PORT_INDEX3;
+					bus-width = BUS_WIDTH_INDEX3;
+					remote-endpoint = <&csi_out3>;
+				};
+			};
+		};
+	};
+
+	host1x@13e00000 {
+		nvcsi@15a00000 {
+			num-channels = <4>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+			channel@0 {
+				status = "okay";
+				reg = <0>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					status = "okay";
+					port@0 {
+						status = "okay";
+						reg = <0>;
+						csi_in0: endpoint@0 {
+							status = "okay";
+							port-index = VI_CSI_PORT_INDEX0;
+							bus-width = BUS_WIDTH_INDEX0;
+							remote-endpoint = <&cam_out0>;
+						};
+					};
+					port@1 {
+						status = "okay";
+						reg = <1>;
+						csi_out0: endpoint@1 {
+							status = "okay";
+							remote-endpoint = <&vi_in0>;
+						};
+					};
+				};
+			};
+			channel@1 {
+				status = "okay";
+				reg = <1>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					status = "okay";
+					port@0 {
+						status = "okay";
+						reg = <0>;
+						csi_in1: endpoint@2 {
+							status = "okay";
+							port-index = VI_CSI_PORT_INDEX1;
+							bus-width = BUS_WIDTH_INDEX1;
+							remote-endpoint = <&cam_out1>;
+						};
+					};
+					port@1 {
+						status = "okay";
+						reg = <1>;
+						csi_out1: endpoint@3 {
+							remote-endpoint = <&vi_in1>;
+						};
+					};
+				};
+			};
+			channel@2 {
+				status = "okay";
+				reg = <2>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					status = "okay";
+					port@0 {
+						status = "okay";
+						reg = <0>;
+						csi_in2: endpoint@4 {
+							status = "okay";
+							port-index = VI_CSI_PORT_INDEX2;
+							bus-width = BUS_WIDTH_INDEX2;
+							remote-endpoint = <&cam_out2>;
+						};
+					};
+					port@1 {
+						status = "okay";
+						reg = <1>;
+						csi_out2: endpoint@5 {
+							remote-endpoint = <&vi_in2>;
+						};
+					};
+				};
+			};
+			channel@3 {
+				status = "okay";
+				reg = <3>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					port@0 {
+						status = "okay";
+						reg = <0>;
+						csi_in3: endpoint@6 {
+							status = "okay";
+							port-index = VI_CSI_PORT_INDEX3;
+							bus-width = BUS_WIDTH_INDEX3;
+							remote-endpoint = <&cam_out3>;
+						};
+					};
+					port@1 {
+						status = "okay";
+						reg = <1>;
+						csi_out3: endpoint@7 {
+							remote-endpoint = <&vi_in3>;
+						};
+					};
+				};
+			};
+		};
+	};
+	
+	tegra-camera-platform {
+		compatible = "nvidia, tegra-camera-platform";
+		num_csi_lanes = <8>;
+		max_lane_speed = <1500000>;
+        min_bits_per_pixel = <10>;
+        vi_peak_byte_per_pixel = <2>;
+        vi_bw_margin_pct = <25>;
+        max_pixel_rate = <240000>;
+        isp_peak_byte_per_pixel = <5>;
+        isp_bw_margin_pct = <25>;
+        
+        modules {
+			cam_module0: module0 {
+				badge = "jakku_bottomleft_RBP194";
+                position = "bottomleft";
+				orientation = "1";
+				status = "okay";
+				cam_module0_drivernode0: drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx219 30-0010";
+					proc-device-tree = "/proc/device-tree/i2c@3180000/tca9548@70/i2c@0/rbpcv2_imx219_a@10";
+				};
+			};
+			cam_module1: module1 {
+				badge = "jakku_centerright_RBP194";
+                position = "centerright";
+				orientation = "1";
+				status = "okay";
+				cam_module1_drivernode0: drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx219 31-0010";
+					proc-device-tree = "/proc/device-tree/i2c@3180000/tca9548@70/i2c@1/rbpcv2_imx219_b@10";
+				};				
+			};
+            cam_module2: module2 {
+				badge = "jakku_bottomright_RBP194";
+                position = "bottomright";
+				orientation = "1";
+				status = "okay";
+				cam_module2_drivernode0: drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx219 32-0010";
+					proc-device-tree = "/proc/device-tree/i2c@3180000/tca9548@70/i2c@2/rbpcv2_imx219_c@10";
+				};
+			};
+			cam_module3: module3 {
+				badge = "jakku_topright_RBP194";
+                position = "topright";
+				orientation = "1";
+				status = "okay";
+				cam_module3_drivernode0: drivernode0 {
+					status = "okay";
+					pcl_id = "v4l2_sensor";
+					devname = "imx219 33-0010";
+					proc-device-tree = "/proc/device-tree/i2c@3180000/tca9548@70/i2c@3/rbpcv2_imx219_d@10";
+				};				
+			};
+		};
+	};
+
+};
+

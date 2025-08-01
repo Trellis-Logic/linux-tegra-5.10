@@ -1,0 +1,922 @@
+#include "tegra234-orin-agx-cti-csi.dtsi"
+#include "tegra234-orin-agx-cti-ECON-HEXCUXVR.dtsi"
+#include <dt-bindings/media/camera.h> 
+#include "dt-bindings/clock/tegra234-clock.h"
+
+#define PWM_MCU_BOOT_PIN    TEGRA234_MAIN_GPIO(AC, 0)
+#define PWM_MCU_RST_PIN        TEGRA234_MAIN_GPIO(AC, 1)
+
+
+#define CAM_LANES 4
+#define CAM_LANES_STRING "4"
+#define ENABLE "0"
+
+
+/ {
+     tegra-capture-vi  {
+            num-channels = <8>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+            ports {
+                #address-cells = <1>;
+                #size-cells = <0>;    
+                status = "okay";
+                port@0 {
+                    reg = <0>;
+                    status = "okay";
+                    ecam_vi_in0: endpoint {
+                        status = "okay";
+                        vc-id = <0>;
+                         port-index = <5>;
+                         bus-width = <CAM_LANES>;
+                         remote-endpoint = <&ecam_csi_out0>;
+                     };
+                };
+                
+                port@1 {
+                    reg = <1>;
+                    status = "okay";
+                    ecam_vi_in1: endpoint {
+                        status = "okay";
+                        vc-id = <1>;
+                        port-index = <5>;
+                         bus-width = <CAM_LANES>;
+                         remote-endpoint = <&ecam_csi_out1>;
+                     };
+                };
+                
+                port@2 {
+                    reg = <2>;
+                    status = "okay";
+                    ecam_vi_in2: endpoint {
+                        status= "okay";
+                        vc-id = <0>;
+                        port-index = <4>;
+                        bus-width = <CAM_LANES>;
+                        remote-endpoint = <&ecam_csi_out2>;
+                    };
+                };
+                
+                port@3 {
+                    reg = <3>;
+                    status = "okay";
+                    ecam_vi_in3: endpoint {
+                        status= "okay";
+                        vc-id = <1>;
+                        port-index = <4>;
+                        bus-width = <CAM_LANES>;
+                        remote-endpoint = <&ecam_csi_out3>;
+                    };
+                };
+                
+                port@4 {
+                    reg = <4>;
+                    status = "okay";
+                    ecam_vi_in4: endpoint {
+                        status= "okay";
+                        vc-id = <0>;
+                        port-index = <2>;
+                        bus-width = <CAM_LANES>;
+                        remote-endpoint = <&ecam_csi_out4>;
+                    };
+                };
+                
+                port@5 {
+                    reg = <5>;
+                    status = "okay";
+                    ecam_vi_in5: endpoint {
+                        status= "okay";
+                        vc-id = <1>;
+                        port-index = <2>;
+                        bus-width = <CAM_LANES>;
+                        remote-endpoint = <&ecam_csi_out5>;
+                    };
+                };
+                
+                port@6 {
+                    reg = <6>;
+                    status = "okay";
+                    ecam_vi_in6: endpoint {
+                        status= "okay";
+                        vc-id = <0>;
+                        port-index = <0>;
+                        bus-width = <CAM_LANES>;
+                        remote-endpoint = <&ecam_csi_out6>;
+                    };
+                };
+                
+                port@7 {
+                    reg = <7>;
+                    status = "okay";
+                    ecam_vi_in7: endpoint {
+                        status= "okay";
+                        vc-id = <1>;
+                        port-index = <0>;
+                        bus-width = <CAM_LANES>;
+                        remote-endpoint = <&ecam_csi_out7>;
+                    };
+                };
+                
+            };
+        };
+
+    host1x@13e00000 {
+
+        nvcsi@15a00000 {
+            num-channels = <8>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+            channel@0 {
+                reg = <0>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in0: endpoint@0 {
+                            status = "okay";
+                            port-index = <6>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out0>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out0: endpoint@1 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in0>;
+                        };
+                    };
+                };
+            };
+            
+            channel@1 {
+                reg = <1>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in1: endpoint@2 {
+                            status = "okay";
+                            port-index = <6>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out1>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out1: endpoint@3 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in1>;
+                        };
+                    };
+                };
+            };
+            
+            channel@2 {
+                reg = <2>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in2: endpoint@4 {
+                            status = "okay";
+                            port-index = <4>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out2>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out2: endpoint@5 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in2>;
+                        };
+                    };
+                };
+            };
+            
+            channel@3 {
+                reg = <3>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in3: endpoint@6 {
+                            status = "okay";
+                            port-index = <4>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out3>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out3: endpoint@7 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in3>;
+                        };
+                    };
+                };
+            };
+
+            channel@4 {
+                reg = <4>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in4: endpoint@8 {
+                            status = "okay";
+                            port-index = <2>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out4>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out4: endpoint@9 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in4>;
+                        };
+                    };
+                };
+            };
+
+            channel@5 {
+                reg = <5>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in5: endpoint@10 {
+                            status = "okay";
+                            port-index = <2>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out5>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out5: endpoint@11 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in5>;
+                        };
+                    };
+                };
+            };
+
+            channel@6 {
+                reg = <6>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in6: endpoint@12 {
+                            status = "okay";
+                            port-index = <0>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out6>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out6: endpoint@13 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in6>;
+                        };
+                    };
+                };
+            };
+
+            channel@7 {
+                reg = <7>;
+                status = "okay";
+                ports {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    port@0 {
+                        reg = <0>;
+                        status = "okay";
+                        ecam_csi_in7: endpoint@14 {
+                            status = "okay";
+                            port-index = <0>;
+                            bus-width = <CAM_LANES>;
+                            remote-endpoint = <&ecam_isx031_out7>;
+                        };
+                    };
+                    port@1 {
+                        reg = <1>;
+                        status = "okay";
+                        ecam_csi_out7: endpoint@15 {
+                            status = "okay";
+                            remote-endpoint = <&ecam_vi_in7>;
+                        };
+                    };
+                };
+            };
+        };
+    };
+
+/*
+    fixed-regulators {
+
+        p3737_vdd_1v8_sys: regulator@103 {
+            compatible = "regulator-fixed";
+            reg = <103>;
+            regulator-name = "vdd-1v8-sys";
+            regulator-min-microvolt = <1800000>;
+            regulator-max-microvolt = <1800000>;
+            status = "okay";
+        };
+
+        p3737_avdd_cam_2v8: regulator@106 {
+            compatible = "regulator-fixed";
+            reg = <106>;
+            regulator-name = "avdd-cam-2v8";
+            regulator-min-microvolt = <2800000>;
+            regulator-max-microvolt = <2800000>;
+            vin-supply = <&p3737_vdd_3v3_sys>;
+            gpio = <&tegra_main_gpio TEGRA234_MAIN_GPIO(Q, 1) 0>;
+            enable-active-high;
+            status = "okay";
+        };
+
+    };
+*/
+
+
+/*    i2c@31e0000 {   
+        status = "okay";
+        #address-cells = <1>;
+        #size-cells = <0>;
+        skip_mux_detect;
+        force_bus_start = <0x1e>;
+        vcc-supply = <&p3737_vdd_1v8_sys>;
+        mcu_sync: mcu_pwm@22 {
+            status = "okay";
+            compatible = "nvidia,mcu_pwm";
+            reg = <0x22>;
+            avdd-reg = "vana";
+            iovdd-reg = "vif";
+            clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                     <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+            clock-names = "extperiph1", "pllp_grtba";
+            mclk = "extperiph1";
+            clock-frequency = <4000000>;
+            vana-supply = <&vdd_cam_2v8>;
+            vif-supply = <&vdd_1v8_sys>;   
+            reset-mcu = <&tegra_main_gpio PWM_MCU_RST_PIN GPIO_ACTIVE_LOW>;
+            boot-mcu = <&tegra_main_gpio PWM_MCU_BOOT_PIN GPIO_ACTIVE_LOW>;
+            
+        };
+    };    
+*/
+
+    i2c@31e0000 {
+        status = "okay";
+        #address-cells = <1>;
+        #size-cells = <0>;
+        tca9544@72 {
+            compatible = "nxp,pca9544";
+            reg = <0x72>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            vcc-supply = <&vdd_1v8_sys>;
+            skip_mux_detect;
+            force_bus_start = <0x28>;
+            status = "okay";
+            i2c@0 {
+                status = "okay";
+                reg = <0>;
+                i2c-mux,deselect-on-exit;
+                #address-cells = <1>;
+                #size-cells = <0>;
+                isx031_a@43 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x43>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    default-trigger = "internal"; 
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "A";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 40-0043";
+                    des-chip = "D1";
+                    flash_spi = ENABLE;
+                    
+#define TEGRA_SINTERFACE "serial_g"
+#define VC_ID "0"
+#include "sturdecam31_cuoagx_modes.dtsi"
+    
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out0: endpoint {
+                                vc-id = <0>;
+                                port-index = <6>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in0>;
+                            };
+                        };
+                    };
+                };
+
+                isx031_b@44 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x44>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    default-trigger = "internal"; 
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "B";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 40-0044";
+                    des-chip = "D1";
+                    flash_spi = ENABLE;
+                    
+#undef VC_ID
+#undef TEGRA_SINTERFACE
+#define VC_ID "1"
+#define TEGRA_SINTERFACE "serial_g"
+#include "sturdecam31_cuoagx_modes.dtsi"
+    
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out1: endpoint {
+                                vc-id = <1>;
+                                port-index = <6>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in1>;
+                            };
+                        };
+                    };
+                };
+            };
+            i2c@1 {
+                status = "okay";
+                reg = <1>;
+                i2c-mux,deselect-on-exit;
+                #address-cells = <1>;
+                #size-cells = <0>;
+                isx031_c@43 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x43>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    default-trigger = "internal"; 
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "A";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 41-0043";
+                    des-chip = "D2";
+                    flash_spi = ENABLE;
+#undef VC_ID
+#undef TEGRA_SINTERFACE
+#define VC_ID "0"
+#define TEGRA_SINTERFACE "serial_e"
+#include "sturdecam31_cuoagx_modes.dtsi"
+    
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out2: endpoint {
+                                vc-id = <0>;
+                                port-index = <4>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in2>;
+                            };
+                        };
+                    };
+                };
+
+                isx031_d@44 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x44>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    default-trigger = "internal"; 
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "B";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 41-0044";
+                    des-chip = "D2";
+                    flash_spi = ENABLE;
+#undef VC_ID
+#undef TEGRA_SINTERFACE
+#define VC_ID "1"
+#define TEGRA_SINTERFACE "serial_e"
+#include "sturdecam31_cuoagx_modes.dtsi"
+    
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out3: endpoint {
+                                vc-id = <1>;
+                                port-index = <4>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in3>;
+                            };
+                        };
+                    };
+                };
+            };
+
+            i2c@2 {
+                status = "okay";
+                reg = <2>;
+                i2c-mux,deselect-on-exit;
+                #address-cells = <1>;
+                #size-cells = <0>;
+                isx031_e@43 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x43>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "A";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 42-0043";
+                    des-chip = "D3";
+                    flash_spi = ENABLE;
+#undef VC_ID
+#undef TEGRA_SINTERFACE
+#define VC_ID "0"
+#define TEGRA_SINTERFACE "serial_c"
+#include "sturdecam31_cuoagx_modes.dtsi"
+
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out4: endpoint {
+                                vc-id = <0>;
+                                port-index = <2>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in4>;
+                            };
+                        };
+                    };
+                };
+
+                isx031_f@44 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x44>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    default-trigger = "internal"; 
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "B";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 42-0044";
+                    des-chip = "D3";
+                    flash_spi = ENABLE;
+#undef VC_ID
+#undef TEGRA_SINTERFACE
+#define VC_ID "0"
+#define TEGRA_SINTERFACE "serial_c"
+#include "sturdecam31_cuoagx_modes.dtsi"
+    
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out5: endpoint {
+                                vc-id = <1>;
+                                port-index = <2>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in5>;
+                            };
+                        };
+                    };
+                };
+            };
+            
+            i2c@3 {
+                status = "okay";
+                reg = <3>;
+                i2c-mux,deselect-on-exit;
+                #address-cells = <1>;
+                #size-cells = <0>;
+                isx031_g@43 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x43>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    default-trigger = "internal"; 
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "A";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 43-0043";
+                    des-chip = "D4";
+                    flash_spi = ENABLE;
+#undef VC_ID
+#undef TEGRA_SINTERFACE 
+#define VC_ID "0"
+#define TEGRA_SINTERFACE "serial_a"
+#include "sturdecam31_cuoagx_modes.dtsi"
+    
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out6: endpoint {
+                                vc-id = <0>;
+                                port-index = <0>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in6>;
+                            };
+                        };
+                    };
+                };
+
+                isx031_h@44 {
+                    status = "okay";
+                    compatible = "sony,isx031";
+                    reg = <0x44>;
+                    sensor_model ="isx031";
+                    avdd-reg = "vana";
+                    iovdd-reg = "vif";
+                    clocks = <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>,
+                             <&bpmp_clks TEGRA234_CLK_EXTPERIPH1>;
+                    clock-names = "extperiph1", "pllp_grtba";
+                    mclk = "extperiph1";
+                    clock-frequency = <24000000>;
+                    default-trigger = "internal"; 
+                    vana-supply = <&vdd_cam_2v8>;
+                    vif-supply = <&vdd_1v8_sys>;
+                    use_sensor_mode_id = "false";
+                    camera_mipi_lanes = <CAM_LANES>;
+                    camera-mipi-clk = <1200>;    
+                    sio-port = "B";
+                    mcu_fw_name = "sturdecam31_fw.bin";
+                    spi_mcu_fw_name = "ISX031_SENSOR.bin";
+                    dev_name = "isx031 43-0044";
+                    des-chip = "D4";
+                    flash_spi = ENABLE;
+#undef VC_ID
+#undef TEGRA_SINTERFACE
+#define VC_ID "1" 
+#define TEGRA_SINTERFACE "serial_a"
+#include "sturdecam31_cuoagx_modes.dtsi"
+    
+                    ports {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        port@0 {
+                            reg = <0>;
+                            ecam_isx031_out7: endpoint {
+                                vc-id = <1>;
+                                port-index = <0>;
+                                bus-width = <CAM_LANES>;
+                                remote-endpoint = <&ecam_csi_in7>;
+                            };
+                        };
+                    };
+                };
+
+            };
+
+
+        };
+    };
+
+
+     tcp: tegra-camera-platform {
+
+        compatible = "nvidia, tegra-camera-platform";
+        num_csi_lanes = <16>;
+        max_lane_speed = <2500000>;
+        min_bits_per_pixel = <16>;
+        vi_peak_byte_per_pixel = <2>;
+        vi_bw_margin_pct = <67>;
+        max_pixel_rate = <750000>;
+        isp_peak_byte_per_pixel = <5>;
+        isp_bw_margin_pct = <25>;
+
+        modules {
+            module0 {
+                badge = "sturdecam31_cuxvr";
+                position = "bottomleft";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 40-0043";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@0/isx031_a@43";
+                    status = "okay";
+                };
+            };
+            
+            module1 {
+                badge = "sturdecam31_cuxvr";
+                position = "bottomright";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 40-0044";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@0/isx031_b@44";
+                    status = "okay";
+                };
+            };
+            
+            module2 {
+                badge = "sturdecam31_cuxvr";
+                position = "centerleft";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 41-0043";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@1/isx031_c@43";
+                    status = "okay";
+                };
+            };
+            
+
+            module3 {
+                badge = "sturdecam31_cuxvr";
+                position = "centerright";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 41-0044";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@1/isx031_d@43";
+                    status = "okay";
+                };
+            };
+
+            module4 {
+                badge = "sturdecam31_cuxvr";
+                position = "topleft";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 42-0043";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@2/isx031_e@43";
+                    status = "okay";
+                };
+            };
+        
+            module5 {
+                badge = "sturdecam31_cuxvr";
+                position = "topright";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 42-0044";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@2/isx031_f@44";
+                    status = "okay";
+                };
+            };
+
+            module6 {
+                badge = "sturdecam31_cuxvr";
+                position = "rear";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 43-0043";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@3/isx031_g@43";
+                    status = "okay";
+                };
+            };
+
+            module7 {
+                badge = "sturdecam31_cuxvr";
+                position = "front";
+                orientation = "1";
+                drivernode0 {
+                    pcl_id = "v4l2_sensor";
+                    devname = "isx031 43-0044";
+                    proc-device-tree = "/proc/device-tree/i2c@31e0000/tca9544@72/i2c@3/isx031_h@44";
+                    status = "okay";
+                };
+            };
+    
+
+        };
+    };
+};
