@@ -23,6 +23,9 @@ KERNEL_OVERLAYS := $(addprefix $(CURDIR)/../,$(shell cat $(CHOSEN_KERNEL_OVERLAY
 else
 override KERNEL_OVERLAYS := $(subst :, ,$(KERNEL_OVERLAYS))
 endif
+
+KERNEL_OVERLAYS += $(CURDIR)/../cti
+
 override KERNEL_OVERLAYS := $(abspath $(KERNEL_OVERLAYS))
 export KERNEL_OVERLAYS
 
