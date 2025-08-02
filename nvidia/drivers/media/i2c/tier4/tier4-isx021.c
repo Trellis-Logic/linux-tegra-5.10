@@ -1911,7 +1911,7 @@ static int tier4_isx021_remove(struct i2c_client *client)
 	struct camera_common_data 	*s_data = to_camera_common_data(&client->dev);
 	struct tier4_isx021 		*priv 	= (struct tier4_isx021 *)s_data->priv;
     
-    if(!priv || !&priv->s_data){
+    if(!priv){
         return -1;
      }
 
