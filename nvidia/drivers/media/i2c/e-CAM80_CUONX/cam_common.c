@@ -681,7 +681,7 @@ static int cam_stream_config(struct i2c_client *client, struct cam *priv,
         }
 
         /* call ISP Stream config command */
-        for (loop = 0; (&priv->streamdb[loop])!= NULL; loop++) {
+        for (loop = 0; priv->streamdb[loop] != 0; loop++) {
                 if (priv->streamdb[loop] == mode) {
                         index = loop + frate_index;
                         break;
@@ -2233,7 +2233,7 @@ unsigned short int cam_bload_calc_crc16(unsigned char *buf, int len)
         unsigned short int crc = 0;
         int i = 0;
 
-        if (!buf || !(buf + len))
+        if (!buf)
                 return 0;
 
         for (i = 0; i < len; i++) {
@@ -2248,7 +2248,7 @@ unsigned char cam_bload_inv_errorcheck(unsigned char *buf, int len)
         unsigned int checksum = 0x00;
         int i = 0;
 
-        if (!buf || !(buf + len))
+        if (!buf)
                 return 0;
 
         for (i = 0; i < len; i++) {

@@ -557,10 +557,6 @@ static int cam_set_fmt(struct v4l2_subdev *sd, struct v4l2_subdev_pad_config *cf
 			dev_err(&client->dev,"ERROR NULL SD in %s\n",__func__);
 			return -EINVAL;
 		}
-		if(&format->format == NULL){
-			dev_err(&client->dev,"ERROR NULL FORMAT in %s\n",__func__);
-			return -EINVAL;
-		}
 		ret = camera_common_try_fmt(sd, &format->format);
 	} else {
 
@@ -1392,7 +1388,7 @@ static int mcu_stream_config(struct i2c_client *client, uint32_t format,
 
 	/* lock semaphore */
 	mutex_lock(&priv->mcu_i2c_mutex);
-	for (loop = 0;(&priv->streamdb[loop]) != NULL; loop++) {
+	for (loop = 0; priv->streamdb[loop] != 0; loop++) {
 		if (priv->streamdb[loop] == mode) {
 			index = loop + frate_index;
 			break;
@@ -2739,7 +2735,7 @@ unsigned short int mcu_bload_calc_crc16(unsigned char *buf, int len)
 	unsigned short int crc = 0;
 	int i = 0;
 
-	if (!buf || !(buf + len))
+	if (!buf)
 		return 0;
 
 	for (i = 0; i < len; i++) {
@@ -2754,7 +2750,7 @@ unsigned char mcu_bload_inv_checksum(unsigned char *buf, int len)
 	unsigned int checksum = 0x00;
 	int i = 0;
 
-	if (!buf || !(buf + len))
+	if (!buf)
 		return 0;
 
 	for (i = 0; i < len; i++) {

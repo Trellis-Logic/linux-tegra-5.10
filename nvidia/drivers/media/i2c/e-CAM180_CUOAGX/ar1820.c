@@ -1788,7 +1788,7 @@ unsigned short int cam_bload_calc_crc16(unsigned char *buf, int len)
         unsigned short int crc = 0;
         int i = 0;
 
-        if (!buf || !(buf + len))
+        if (!buf)
                 return 0;
 
         for (i = 0; i < len; i++) {
@@ -1803,7 +1803,7 @@ unsigned char cam_bload_inv_errorcheck(unsigned char *buf, int len)
         unsigned int checksum = 0x00;
         int i = 0;
 
-        if (!buf || !(buf + len))
+        if (!buf)
                 return 0;
 
         for (i = 0; i < len; i++) {
