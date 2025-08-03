@@ -1046,10 +1046,11 @@ static int imx462_set_data_rate_720p(struct tegracam_device *tc_dev)
         hmax = 6600;
    
     err = imx462_write_buffered_reg(s_data, HMAX_LOW, 2, hmax);
-    if (err)
+    if (err) {
         dev_err(dev, "%s: unable to write hmax\n", __func__);
+    }
 
-	dev_dbg(dev, "%s:  HMAX: %llu\n", __func__, hmax);
+    dev_dbg(dev, "%s:  HMAX: %llu\n", __func__, hmax);
 
     return err;
 }
@@ -1347,10 +1348,11 @@ static int imx462_set_mode(struct tegracam_device *tc_dev)
         return err;
 
     err = imx462_update_framerate_range(tc_dev);
-    if (err) 
+    if (err) {
         return err;
+    }
 
-	dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
+    dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
 
 	return 0;
 }

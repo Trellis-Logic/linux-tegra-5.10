@@ -166,9 +166,10 @@ static int imx415_write_reg(struct camera_common_data *s_data,
 	struct device *dev = s_data->dev;
 
 	err = regmap_write(s_data->regmap, addr, val);
-	if (err)
+	if (err) {
 		dev_err(dev, "%s: i2c write failed, 0x%x = %x\n",
 			__func__, addr, val);
+    }
 
 	return err;
 }
@@ -704,8 +705,9 @@ static int imx415_set_operation_mode(struct tegracam_device *tc_dev, u32 val)
         xmaster = 0;
 
     err = imx415_write_reg(s_data, XMASTER, xmaster);
-    if (err) 
+    if (err)  {
         dev_err(dev, "%s: error setting operation mode\n", __func__);
+    }
     
     return err;
 }
@@ -759,8 +761,9 @@ static int imx415_power_on(struct camera_common_data *s_data)
 
 	if (pdata && pdata->power_on) {
 		err = pdata->power_on(pw);
-		if (err)
+		if (err) {
 			dev_err(dev, "%s failed.\n", __func__);
+		}
 		else
 			pw->state = SWITCH_ON;
         mutex_unlock(&priv->pw_mutex);
@@ -955,9 +958,10 @@ static int imx415_power_get(struct tegracam_device *tc_dev)
 
 	    if (pdata->use_cam_gpio) {
 		    err = cam_gpio_register(dev, pw->reset_gpio);
-		    if (err)
+		    if (err) {
 			    dev_err(dev, "%s ERR can't register cam gpio %u!\n",
 				    __func__, pw->reset_gpio);
+		    } 
 	    }
     }
 
@@ -1097,9 +1101,10 @@ static struct camera_common_pdata *imx415_parse_dt(struct tegracam_device *tc_de
 		&board_priv_pdata->regulators.iovdd);
 	err |= of_property_read_string(np, "dvdd-reg",
 		&board_priv_pdata->regulators.dvdd);
-	if (err)
+	if (err) {
 		dev_dbg(dev, "avdd, iovdd and/or dvdd reglrs. not present, "
 			"assume sensor powered independently\n");
+	}
 
 	return board_priv_pdata;
 
@@ -1444,9 +1449,10 @@ static int imx415_set_sync_mode(struct tegracam_device *tc_dev)
         extmode = 1; 
 
     err = imx415_write_reg(s_data, EXTMODE, extmode);
-    if (err)
+    if (err) {
         dev_err(dev, "%s: error setting operation mode\n", __func__);
-        
+    }
+
     return err;
 }
 
@@ -1489,9 +1495,10 @@ static void imx415_enable_second_slave_address(struct imx415 *ack_private)
 
         err = imx415_write_reg(current_private->s_data,
                                 SECOND_SLAVE_ADD, 1);
-        if (err)
+        if (err) {
             dev_warn(&current_private->i2c_client->dev, 
                 "%s: Fail to write Second I2C register\n", __func__);
+        }
 
         mutex_unlock(&current_private->pw_mutex);
 
@@ -1501,9 +1508,10 @@ static void imx415_enable_second_slave_address(struct imx415 *ack_private)
 
     err = imx415_write_reg(ack_private->s_data, 
                                 SECOND_SLAVE_ADD, 3);
-    if (err)
+    if (err) {
         dev_warn(&ack_private->i2c_client->dev, 
             "%s: Fail to write Second I2C register\n", __func__);
+    }
 
     dev_dbg(&ack_private->i2c_client->dev, 
             ": Sensors 2nd slave address configured with acknowlege\n"); 
@@ -1527,9 +1535,10 @@ static void imx415_disable_second_slave_address(void)
 
         err = imx415_write_reg(current_private->s_data, 
                                 SECOND_SLAVE_ADD, 0);
-        if (err)
+        if (err) {
             dev_warn(&current_private->i2c_client->dev, 
                 "%s: Fail to write Second I2C register\n", __func__);
+        }
 
         mutex_unlock(&current_private->pw_mutex);
 
@@ -1826,7 +1835,7 @@ static int imx415_set_mode(struct tegracam_device *tc_dev)
     if (err) 
         return err;
 
-	dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
+    dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
 
 	return 0;
 }
@@ -1840,8 +1849,9 @@ static void imx415_delayed_write_start_stream_reg(struct work_struct * work)
 	int err;
 
 	err = imx415_write_table(priv, mode_table[IMX415_MODE_START_STREAM]);
-	if (err)
+	if (err){
 	    dev_err(dev, "%s: unable to write start stream register\n",  __func__);
+	}
 }
 
 static int imx415_start_streaming(struct tegracam_device *tc_dev)
@@ -1967,9 +1977,9 @@ static int imx415_gmsl_serdes_setup(struct imx415 *priv)
 	err = max96793_setup_control(priv->s_data->ser_dev);
 
 	/* proceed even if ser setup failed, to setup deser correctly */
-	if (err)
+	if (err) {
 		dev_err(dev, "gmsl serializer setup failed\n");
-
+	}
     err = max96793_gpio10_xtrig1_setup(priv->s_data->ser_dev, "mipi");
 	if (err){
 		dev_err(dev, "gmsl serializer gpio10/xtrig1 pin config failed\n");

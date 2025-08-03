@@ -1719,10 +1719,11 @@ static int imx715_set_mode(struct tegracam_device *tc_dev)
         return err;
 
     err = imx715_update_framerate_range(tc_dev);
-    if (err) 
+    if (err)  {
         return err;
+    }
 
-	dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
+    dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
 
 	return 0;
 }

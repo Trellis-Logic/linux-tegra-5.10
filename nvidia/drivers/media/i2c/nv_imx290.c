@@ -148,10 +148,10 @@ static int imx290_write_reg(struct camera_common_data *s_data,
 	struct device *dev = s_data->dev;
 
 	err = regmap_write(s_data->regmap, addr, val);
-	if (err)
+	if (err) {
 		dev_err(dev, "%s: i2c write failed, 0x%x = %x\n",
 			__func__, addr, val);
-
+	}
 	return err;
 }
 
@@ -300,7 +300,7 @@ static int imx290_set_black_level(struct tegracam_device *tc_dev, s64 val)
 	if (err){
 	    dev_dbg(dev, "%s: BLACK LEVEL control error\n", __func__);
 	    return err;
-    }
+	}
 
 	dev_dbg(dev, "%s: black level: %lld\n",  __func__, val);
 
@@ -576,8 +576,9 @@ static int imx290_power_on(struct camera_common_data *s_data)
 
 	if (pdata && pdata->power_on) {
 		err = pdata->power_on(pw);
-		if (err)
+		if (err) {
 			dev_err(dev, "%s failed.\n", __func__);
+		}
 		else
 			pw->state = SWITCH_ON;
 		mutex_unlock(&priv->pw_mutex);
@@ -771,9 +772,10 @@ static int imx290_power_get(struct tegracam_device *tc_dev)
 
 	    if (pdata->use_cam_gpio) {
 		    err = cam_gpio_register(dev, pw->reset_gpio);
-		    if (err)
+		    if (err) {
 			    dev_err(dev, "%s ERR can't register cam gpio %u!\n",
 				    __func__, pw->reset_gpio);
+		    }
 	    }
     }
 
@@ -913,10 +915,10 @@ static struct camera_common_pdata *imx290_parse_dt(struct tegracam_device *tc_de
 		&board_priv_pdata->regulators.iovdd);
 	err |= of_property_read_string(np, "dvdd-reg",
 		&board_priv_pdata->regulators.dvdd);
-	if (err)
+	if (err){
 		dev_dbg(dev, "avdd, iovdd and/or dvdd reglrs. not present, "
 			"assume sensor powered independently\n");
-
+	}
 	return board_priv_pdata;
 
 error:
@@ -1040,10 +1042,11 @@ static int imx290_set_data_rate_720p(struct tegracam_device *tc_dev)
         hmax = 6600;
    
     err = imx290_write_buffered_reg(s_data, HMAX_LOW, 2, hmax);
-    if (err)
+    if (err) {
         dev_err(dev, "%s: unable to write hmax\n", __func__);
+    }
 
-	dev_dbg(dev, "%s:  HMAX: %llu\n", __func__, hmax);
+    dev_dbg(dev, "%s:  HMAX: %llu\n", __func__, hmax);
 
     return err;
 }
@@ -1352,10 +1355,11 @@ static int imx290_set_mode(struct tegracam_device *tc_dev)
         return err;
 
     err = imx290_update_framerate_range(tc_dev);
-    if (err) 
+    if (err){
         return err;
+    }
 
-	dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
+    dev_dbg(dev, "%s: set mode %u\n", __func__, s_data->mode);
 
 	return 0;
 }
@@ -1370,8 +1374,9 @@ static void imx290_delayed_write_start_stream_reg(struct work_struct * work)
 
                                
 	err = imx290_write_table(priv, mode_table[IMX290_MODE_START_STREAM]);
-	if (err)
+	if (err) {
 	    dev_err(dev, "%s: unable to write start stream register\n",  __func__);
+	}
 }
 
 static int imx290_start_streaming(struct tegracam_device *tc_dev)
@@ -1496,10 +1501,11 @@ static int imx290_gmsl_serdes_setup(struct imx290 *priv)
 	err = max96793_setup_control(priv->s_data->ser_dev);
 
 	/* proceed even if ser setup failed, to setup deser correctly */
-	if (err)
+	if (err) {
 		dev_err(dev, "gmsl serializer setup failed\n");
 
     err = max96793_gpio10_xtrig1_setup(priv->s_data->ser_dev, "mipi");
+	}
 	if (err){
 		dev_err(dev, "gmsl serializer gpio10/xtrig1 pin config failed\n");
         goto error;

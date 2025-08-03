@@ -620,7 +620,7 @@ static int imx412_set_test_pattern(struct tegracam_device *tc_dev, u32 val)
     if (err) 
         goto fail;
 
-	dev_dbg(dev, "%s++ Test mode pattern: %u\n", __func__, val);
+    dev_dbg(dev, "%s++ Test mode pattern: %u\n", __func__, val);
 
     return 0;
 fail:
@@ -695,8 +695,9 @@ static int imx412_set_operation_mode(struct tegracam_device *tc_dev, u32 val)
         xmaster = 1;
 
     err = imx412_write_reg(s_data, MASTER_SLAVE_SEL, xmaster);
-    if (err) 
+    if (err) {
         dev_err(dev, "%s: error setting operation mode\n", __func__);
+    }
     
     return err;
 }
@@ -741,8 +742,9 @@ static int imx412_power_on(struct camera_common_data *s_data)
 
 	if (pdata && pdata->power_on) {
 		err = pdata->power_on(pw);
-		if (err)
+		if (err){
 			dev_err(dev, "%s failed.\n", __func__);
+		}
 		else
 			pw->state = SWITCH_ON;
         mutex_unlock(&priv->pw_mutex);
