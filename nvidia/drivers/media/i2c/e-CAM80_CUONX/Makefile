@@ -1,5 +1,5 @@
 ifneq (,$(filter $(CONFIG_VIDEO_ECAM_ISP),y m))
-	ccflags-y += -Wno-unused-variable -I$(srctree)/drivers/media/platform/tegra/ -I$(srctree)/../nvidia/include/
+	ccflags-y += -Wno-unused-variable -I$(srctree)/drivers/media/platform/tegra/ -I$(srctree)/nvidia/include
 	e-con_imx415-objs += cam_common.o
 endif
 
